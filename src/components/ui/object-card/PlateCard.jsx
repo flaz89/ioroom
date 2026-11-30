@@ -1,11 +1,13 @@
 import { useStore } from '../../../store/appStore';
-import { PLATE_FINISHES, keyWiringId, plateFits, plateLayout } from '../../../models/plate';
+import { HEIGHT, PLATE_FINISHES, keyWiringId, plateFits, plateLayout } from '../../../models/plate';
 import { isLockedByOther } from '../../../sync/presence';
 import WiringSection from './WiringSection';
+import CmField from './CmField';
 
 /*
 * Product card body of a procedural WALL PLATE (models/plate.js): commands and Schuko sockets (−/+, only what
-* fits a 3, 4 or 7 module plate), finish, then the wiring of every command key (its own line, WiringSection).
+* fits a 3, 4 or 7 module plate), finish, HEIGHT (floor to the plate's center, cm: the electricians' measure),
+* then the wiring of every command key (its own line, WiringSection).
 * Commands, sockets and finish are changed in the Designer only (the tour visits, it switches the keys).
 */
 export default function PlateCard({ object }) {
@@ -14,6 +16,12 @@ export default function PlateCard({ object }) {
     const layout = plateLayout(object.commands, object.sockets);
     const locked = isLockedByOther(object.id);
     const editable = isDesigner && !locked;
+    const updateObject = useStore((state) => state.updateObject);
+    // height = floor to the CENTER of the plate (never below the floor)
+    const setHeight = (meters) => {
+        const [x, , z] = object.position;
+        updateObject(object.id, { position: [x, Math.max(0, meters - HEIGHT / 2), z] });
+    };
 
     const stepper = (label, field) => {
         const change = (delta) => ({ commands: object.commands, sockets: object.sockets, [field]: object[field] + delta });
@@ -37,6 +45,8 @@ export default function PlateCard({ object }) {
             <span className="object-card-meta">
                 {layout ? `${layout.modules} modules · ${Math.round(layout.width * 1000) / 10} × ${layout.height * 100} cm` : ''}
             </span>
+            <CmField label="Height (center)" title="Height from the floor to the center, cm" editable={editable}
+                value={object.position[1] + HEIGHT / 2} onCommit={setHeight} />
             {stepper('Commands', 'commands')}
             {stepper('Schuko sockets', 'sockets')}
             <span className="object-card-variant-label">Finish · {(PLATE_FINISHES[object.finish] ?? PLATE_FINISHES.white).label}</span>

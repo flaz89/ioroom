@@ -9,6 +9,7 @@ import { DEFAULT_VAT, formatEuro, priceBreakdown } from '../../../materials/pric
 import { isLockedByOther } from '../../../sync/presence';
 import WiringSection from './WiringSection';
 import PlateCard from './PlateCard';
+import LedCard from './LedCard';
 
 /*
 * Product card of the selected furniture piece (plan U8), Designer and Tour: manufacturer, name, size, "Fixed",
@@ -22,10 +23,10 @@ import PlateCard from './PlateCard';
 * Mirror: left/right version of the piece (setObjectMirrored; the thumbnail flips with it). Not in the tour
 * (a visit changes the variant, never the piece).
 * Lights and switches (roleOf: Lighting, Electrical → Switches): their wiring, WiringSection.jsx.
-* Procedural wall plates (type 'plate', models/plate.js): PlateCard.jsx.
+* Procedural wall plates (type 'plate', models/plate.js): PlateCard.jsx; LED strips (type 'led', models/ledStrip.js): LedCard.jsx.
 */
 export default function ObjectCard() {
-    const object = useStore((state) => state.objects.instances.find((obj) => obj.id === state.objects.selectedId && (obj.type === 'model' || obj.type === 'plate')));
+    const object = useStore((state) => state.objects.instances.find((obj) => obj.id === state.objects.selectedId && (obj.type === 'model' || obj.type === 'plate' || obj.type === 'led')));
     const hidden = useStore((state) => state.workspace === 'builder');
     const isTour = useStore((state) => state.workspace === 'tour');
     const [open, setOpen] = useState(false);
@@ -44,7 +45,8 @@ export default function ObjectCard() {
     if (!object || hidden) return null;
 
     const isPlate = object.type === 'plate';
-    const name = isPlate ? 'Living Now plate' : model?.name ?? snapshot?.name ?? 'Unknown piece';
+    const isLed = object.type === 'led';
+    const name = isPlate ? 'Living Now plate' : isLed ? 'LED strip' : model?.name ?? snapshot?.name ?? 'Unknown piece';
     const toggle = (
         <button className="object-card-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
             {name}<span className="object-card-chevron" aria-hidden="true">{open ? '▴' : '▾'}</span>
@@ -52,6 +54,7 @@ export default function ObjectCard() {
     );
     if (!open) return <div className="object-card">{toggle}</div>;
     if (isPlate) return <div className="object-card is-open">{toggle}<PlateCard object={object} /></div>;
+    if (isLed) return <div className="object-card is-open">{toggle}<LedCard object={object} /></div>;
 
     if (!model) {
         return (

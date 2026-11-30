@@ -5,7 +5,7 @@ import { abs, dot, float, normalView, positionViewDirection, pow, uniform } from
 import { useModel } from '../../../models/catalog';
 import { useModelMesh } from '../../../models/useModelMesh';
 import { shapeOf } from './shapeGeometry';
-import { plateGeometry } from '../../../models/plate';
+import { proceduralGeometry } from '../../../models/procedural';
 
 /*
 * Frozen "hologram" of a furniture object, drawn instead of SingleObject in the builder (ObjectRenderer.jsx):
@@ -75,7 +75,7 @@ export default function ObjectGhost({ data }) {
     // catalog furniture: its shared GLB geometry (one material over all its groups), or the placeholder box
     const modelMesh = useModelMesh(useModel(data.modelId), data.variantId, data.mirrored);
     const body = data.modelId != null ? modelMesh.geometry
-        : data.type === 'plate' ? plateGeometry(data.commands, data.sockets) : shapeOf(data.geometryType);
+        : proceduralGeometry(data) ?? shapeOf(data.geometryType);
     const material = isWebGPU ? hologramNodeMaterial() : hologramGlslMaterial();
     return (
         <group position={data.position} rotation={data.rotation} scale={data.scale} pointerEvents="none">

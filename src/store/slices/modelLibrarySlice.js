@@ -1,3 +1,4 @@
+import { PROCEDURAL_DEFAULTS } from '../../models/procedural';
 import { SYNC_HOST } from '../../sync/roomSync';
 import { listModels } from '../../models/modelsApi';
 import { SHAPE_LIFT } from './objectsSlice';
@@ -24,7 +25,7 @@ export const createModelLibrarySlice = (set, get) => ({
         set({ modelDrag: null });
         if (drag?.point == null) return;
         const [x, y, z] = drag.point;
-        if (drag.type === 'plate') get().addPlate(drag.point);
+        if (PROCEDURAL_DEFAULTS[drag.type]) get().addBuiltIn(drag.type, drag.point);
         else if (drag.type != null) get().addObject(drag.type, [x, y + SHAPE_LIFT, z]);
         else get().addModel(drag.model, drag.variantId, drag.point);
         get().closePanel();

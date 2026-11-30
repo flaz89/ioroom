@@ -10,8 +10,15 @@
 * "Basic shapes" (SHAPES) is a special category, always shown: the primitives of objectsList (objectsSlice.js).
 */
 export const SHAPES = 'shapes';
-// Category of the built-in procedural wall plate (models/plate.js), shown even without catalog models
-export const PLATE_CATEGORY = 'electrical';
+// BUILT-IN procedural pieces (no GLB, sized from the product card): always in their category (no
+// manufacturer), among their subtype. type = instance type (objectsSlice addBuiltIn).
+export const BUILT_INS = [
+    { type: 'plate', name: 'Living Now plate', category: 'electrical', subtype: 'switch' }, // models/plate.js
+    { type: 'led', name: 'LED strip', category: 'lighting', subtype: 'wall' }               // models/ledStrip.js
+];
+// Built-ins of a category grid (all brands, the subtype chip or all)
+export const builtInsIn = ({ category, subtype = null, brand = null }) =>
+    (brand != null ? [] : BUILT_INS.filter((item) => item.category === category && (subtype == null || subtype === item.subtype)));
 
 export const MODEL_CATEGORIES = [
     { id: 'seating', label: 'Seating', subtypes: [['chair', 'Chairs'], ['armchair', 'Armchairs'], ['sofa', 'Sofas'], ['stool', 'Stools'], ['bench', 'Benches']] },
@@ -49,7 +56,7 @@ const ofBrand = (models, brand) => (brand == null ? models : models.filter((mode
 // Categories with at least one model (of `brand`, null = any), in MODEL_CATEGORIES order, then Basic shapes
 export function categoriesWith(models, brand = null) {
     const present = new Set(ofBrand(models, brand).map((model) => model.category));
-    if (brand == null) present.add(PLATE_CATEGORY); // the procedural wall plate (models/plate.js) is always there
+    if (brand == null) BUILT_INS.forEach((item) => present.add(item.category)); // built-ins are always there
     return [...MODEL_CATEGORIES.filter((category) => present.has(category.id)), SHAPES_CATEGORY];
 }
 

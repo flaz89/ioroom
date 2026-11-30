@@ -1,5 +1,7 @@
 import { withVariantPrice } from '../../models/variants';
-import { DEFAULT_PLATE, keyWiringId, plateFits } from '../../models/plate';
+import { keyWiringId, plateFits } from '../../models/plate';
+import { ledLength } from '../../models/ledStrip';
+import { PROCEDURAL_DEFAULTS } from '../../models/procedural';
 
 export const objectsList = [
   { type: 'box', name: 'Cube', geometryType: 'boxGeometry', defaultScale: [1, 1, 1], color: '#ffffff' },
@@ -90,9 +92,11 @@ export const createObjectsSlice = (set, get) => ({
         }));
     },
 
-    // ADD WALL PLATE ---------------- procedural switch plate (models/plate.js), selected; position = center of its base
-    addPlate: (position = [0, 0, 0]) => {
-        const newObject = { id: crypto.randomUUID(), type: 'plate', ...DEFAULT_PLATE, position, rotation: [0, 0, 0], scale: [1, 1, 1] };
+    // ADD BUILT-IN ----------------- procedural piece (models/procedural.js: wall plate, LED strip), selected;
+    // position = center of its base
+    addBuiltIn: (type, position = [0, 0, 0]) => {
+        if (!PROCEDURAL_DEFAULTS[type]) return;
+        const newObject = { id: crypto.randomUUID(), type, ...PROCEDURAL_DEFAULTS[type], position, rotation: [0, 0, 0], scale: [1, 1, 1] };
         set((state) => ({
             objects: { ...state.objects, instances: [...state.objects.instances, newObject], selectedId: newObject.id }
         }));
@@ -108,6 +112,18 @@ export const createObjectsSlice = (set, get) => ({
         if (gone.length > 0) get().forgetWiring(gone);
         set((state) => ({
             objects: { ...state.objects, instances: state.objects.instances.map((obj) => (obj.id === id ? next : obj)) }
+        }));
+    },
+
+    // LED STRIP length in meters (product card; models/ledStrip.js clamps it)
+    setLedLength: (id, length) => {
+        const meters = ledLength(length);
+        if (meters == null) return;
+        set((state) => ({
+            objects: {
+                ...state.objects,
+                instances: state.objects.instances.map((obj) => (obj.id === id && obj.type === 'led' ? { ...obj, length: meters } : obj))
+            }
         }));
     },
 

@@ -1,7 +1,7 @@
 import { useStore } from '../../../store/appStore';
 import { SHAPE_LIFT, objectsList } from '../../../store/slices/objectsSlice';
 import ObjectGhost from './ObjectGhost';
-import { DEFAULT_PLATE } from '../../../models/plate';
+import { PROCEDURAL_DEFAULTS } from '../../../models/procedural';
 
 const ZERO = [0, 0, 0];
 const ONE = [1, 1, 1];
@@ -10,7 +10,7 @@ const ONE = [1, 1, 1];
 export default function ModelDragGhost() {
     const drag = useStore((state) => state.modelDrag);
     if (drag?.point == null) return null;
-    if (drag.type === 'plate') return <ObjectGhost data={{ type: 'plate', ...DEFAULT_PLATE, position: drag.point, rotation: ZERO, scale: ONE }} />;
+    if (PROCEDURAL_DEFAULTS[drag.type]) return <ObjectGhost data={{ type: drag.type, ...PROCEDURAL_DEFAULTS[drag.type], position: drag.point, rotation: ZERO, scale: ONE }} />;
     if (drag.type != null) {
         const shape = objectsList.find((item) => item.type === drag.type);
         const [x, y, z] = drag.point;

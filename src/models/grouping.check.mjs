@@ -1,6 +1,6 @@
 // Check for grouping.js: node src/models/grouping.check.mjs
 import assert from 'node:assert/strict';
-import { brandsOf, categoriesWith, familyName, groupFamilies, modelsIn, roleOf, searchModels, subtypesIn } from './grouping.js';
+import { brandsOf, categoriesWith, familyName, groupFamilies, modelsIn, roleOf, searchModels, subtypesIn, builtInsIn } from './grouping.js';
 
 const model = (id, brand, category, subtype, codes = []) => ({ id, name: id, brand, category, subtype, variants: codes.map((code) => ({ code })) });
 const list = [
@@ -14,8 +14,13 @@ const ids = (items) => items.map((item) => item.id);
 
 // categories: only the ones with models, catalog order, Basic shapes always last; Electrical always
 // (built-in wall plate), except under a manufacturer filter
-assert.deepEqual(ids(categoriesWith(list)), ['seating', 'storage', 'electrical', 'shapes']);
-assert.deepEqual(ids(categoriesWith([])), ['electrical', 'shapes']);
+assert.deepEqual(ids(categoriesWith(list)), ['seating', 'storage', 'lighting', 'electrical', 'shapes']);
+assert.deepEqual(ids(categoriesWith([])), ['lighting', 'electrical', 'shapes']);
+// built-ins in their grid: any subtype chip or theirs, never under a manufacturer
+assert.deepEqual(builtInsIn({ category: 'lighting' }).map((item) => item.type), ['led']);
+assert.deepEqual(builtInsIn({ category: 'lighting', subtype: 'ceiling' }), []);
+assert.deepEqual(builtInsIn({ category: 'electrical', subtype: 'switch' }).map((item) => item.type), ['plate']);
+assert.deepEqual(builtInsIn({ category: 'electrical', brand: 'BTicino' }), []);
 // brand filter narrows categories, chips and models (AE5)
 assert.deepEqual(ids(categoriesWith(list, 'Nordic')), ['seating', 'shapes']);
 assert.deepEqual(ids(subtypesIn(list, 'seating')), ['chair', 'sofa', 'other']);

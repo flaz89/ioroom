@@ -6,11 +6,18 @@ const kinds = (layout) => layout.slots.map((slot) => slot.kind).join(',');
 
 // smallest standard plate, blanks split on both sides
 assert.equal(plateLayout(1, 0).modules, 3);
-assert.equal(kinds(plateLayout(1, 0)), 'blank,command,blank');
+assert.equal(kinds(plateLayout(1, 0)), 'command');               // one 3-module key
+assert.equal(kinds(plateLayout(3, 0)), 'command,command,command');
+assert.equal(kinds(plateLayout(2, 0)), 'command,command,blank'); // 1 free module does not split in 2
+assert.equal(kinds(plateLayout(2, 2)), 'command,command,socket,socket,blank'); // 7 modules
+assert.equal(kinds(plateLayout(4, 0)), 'command,command,command,command'); // 4 x 1
 assert.equal(kinds(plateLayout(2, 1)), 'command,command,socket');
 assert.equal(plateLayout(2, 1).modules, 4);
 assert.equal(plateLayout(3, 1).modules, 7);
 assert.equal(kinds(plateLayout(3, 1)), 'blank,command,command,command,socket,blank');
+assert.equal(kinds(plateLayout(5, 1)), 'command,command,command,command,command,socket');
+const wide = plateLayout(1, 0).slots[0];
+assert.ok(Math.abs(wide.x1 - wide.x0 - 3 * MODULE) < 1e-9);
 assert.equal(plateLayout(0, 1).modules, 3);
 assert.ok(Math.abs(plateLayout(1, 0).width - 0.1175) < 1e-9);
 
@@ -26,7 +33,8 @@ const two = plateLayout(2, 1); // command 0, command 1, socket
 assert.equal(keyAt(two, -2 * MODULE + 0.001), 0);
 assert.equal(keyAt(two, -MODULE + 0.001), 1);
 assert.equal(keyAt(two, 0.01), null);          // socket
-assert.equal(keyAt(plateLayout(1, 0), -MODULE), null); // blank
+assert.equal(keyAt(plateLayout(1, 0), -MODULE), 0); // the wide key
+assert.equal(keyAt(plateLayout(2, 0), MODULE), null); // blank
 assert.equal(keyAt(null, 0), null);
 
 // geometry: one group per material, base on y = 0, centered, as deep as the plate

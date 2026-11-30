@@ -4,8 +4,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 /*
 * PROCEDURAL WALL PLATE (Italian modular series, BTicino Living Now look), no GLB: instance
 * { type: 'plate', commands, sockets, finish }. A command (switch key) takes 1 module, a Schuko socket 2; the
-* smallest standard plate that fits (3, 4 or 7 modules) is used, the free modules closed by blank covers
-* split on both sides. Every command is its own switch in the virtual wiring (wiring/lines.js): wiring id
+* smallest standard plate that fits (3, 4 or 7 modules) is used. Free modules first WIDEN the keys when they
+* split evenly among them (Living Now keys come 1, 2 and 3 modules wide: 1 command = one 3-module key), the
+* rest is closed by blank covers split on both sides (flat, plate colored, a bit recessed: never like a key). Every command is its own switch in the virtual wiring (wiring/lines.js): wiring id
 * `<object id>#<key>` (keyWiringId), so a 2-gang plate drives two lines.
 * Geometry space like a catalog GLB (loadModel.mergeParts): meters, origin at the center of the base, back
 * on the wall at z = -depth / 2, front towards +Z (on a wall surfaceDrag turns +Z towards the room).
@@ -13,7 +14,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 */
 export const MODULE = 0.0225;       // width of one module
 const WINDOW_H = 0.045;             // height of the modules window
-const HEIGHT = 0.081;               // plate height; width = modules * MODULE + MARGIN
+export const HEIGHT = 0.081;               // plate height; width = modules * MODULE + MARGIN
 const MARGIN = 0.050;
 const PLATE_T = 0.008;              // plate thickness (from the wall)
 const KEY_OUT = 0.0003;             // Living Now keys are flush with the plate
@@ -22,6 +23,8 @@ const RECESS = 0.006;               // depth of the Schuko recess
 export const DEPTH = PLATE_T + KEY_OUT;
 export const PLATE_SIZES = [3, 4, 7];
 export const MAX_MODULES = PLATE_SIZES[PLATE_SIZES.length - 1];
+const MAX_KEY_MODULES = 3;          // widest Living Now key
+const BLANK_IN = 0.002;             // blank covers sit this much below the plate face
 
 // Living Now colors (tints of the plate and the keys)
 export const PLATE_FINISHES = {
@@ -39,13 +42,17 @@ export function plateLayout(commands, sockets) {
     if (!plateFits(commands, sockets)) return null;
     const used = commands + 2 * sockets;
     const modules = PLATE_SIZES.find((size) => size >= used);
-    const free = modules - used;
+    let free = modules - used;
+    // wider keys: the free modules split evenly among the commands, up to MAX_KEY_MODULES each
+    const extra = commands > 0 && free % commands === 0 ? Math.min(free / commands, MAX_KEY_MODULES - 1) : 0;
+    free -= extra * commands;
     const kinds = [...Array(free >> 1).fill('blank'), ...Array(commands).fill('command'), ...Array(sockets).fill('socket'), ...Array(free - (free >> 1)).fill('blank')];
+    const span = { blank: 1, command: 1 + extra, socket: 2 };
     let x = -modules * MODULE / 2;
     let key = 0;
     const slots = kinds.map((kind) => {
         const x0 = x;
-        x += (kind === 'socket' ? 2 : 1) * MODULE;
+        x += span[kind] * MODULE;
         return kind === 'command' ? { kind, key: key++, x0, x1: x } : { kind, x0, x1: x };
     });
     return { modules, width: modules * MODULE + MARGIN, height: HEIGHT, depth: DEPTH, slots };
@@ -102,8 +109,12 @@ export function plateGeometry(commands, sockets) {
     for (const slot of layout.slots) {
         const w = slot.x1 - slot.x0 - GAP;
         const cx = (slot.x0 + slot.x1) / 2;
-        if (slot.kind !== 'socket') {
-            parts.keys.push(box(w, WINDOW_H - GAP, BACK + 0.002, slot.kind === 'command' ? keyFront : front, cx));
+        if (slot.kind === 'command') {
+            parts.keys.push(box(w, WINDOW_H - GAP, BACK + 0.002, keyFront, cx));
+            continue;
+        }
+        if (slot.kind === 'blank') {
+            parts.plate.push(box(w, WINDOW_H - GAP, BACK + 0.002, front - BLANK_IN, cx));
             continue;
         }
         // Schuko: face with the round recess, its floor with the two pin holes, earth clips top and bottom

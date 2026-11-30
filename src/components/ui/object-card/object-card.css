@@ -116,3 +116,8 @@
 .object-card-stepper button:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.7); }
 .object-card-stepper button:disabled { cursor: not-allowed; opacity: .35; }
 .object-card-stepper b { min-width: 1ch; text-align: center; }
+.object-card-height { display: flex; align-items: center; gap: .35em; }
+.object-card-height input {
+    width: 4.5em; padding: .15em .35em; text-align: right; font: inherit; color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 6px; background: rgba(255, 255, 255, 0.08);
+}

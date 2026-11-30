@@ -14,7 +14,10 @@ import { objectMeshes } from "./objectMeshes";
 import { setCursorGrabbing, setCursorHover } from "../sceneCursor";
 import { isFixedPiece, useModel } from "../../../models/catalog";
 import { roleOf } from "../../../models/grouping";
-import { keyAt, keyWiringId, plateGeometry, plateLayout, plateMaterials } from "../../../models/plate";
+import { keyAt, keyWiringId, plateLayout, plateMaterials } from "../../../models/plate";
+import SwitchBulbs from "./SwitchBulbs";
+import { ledLightPoint, ledMaterials } from "../../../models/ledStrip";
+import { proceduralGeometry } from "../../../models/procedural";
 import { glowingMaterials, glowPoint, tintedMaterials, useModelMesh } from "../../../models/useModelMesh";
 import { isOn as isLightOn, lineOf } from "../../../wiring/lines";
 import { acceleratedRaycast } from "three-mesh-bvh";
@@ -117,7 +120,9 @@ const MAX_LIGHT_SOURCES = 8;
 function isLightSourceOf(state, id) {
     let count = 0;
     for (const object of state.objects.instances) {
-        if (object.type !== 'model' || !state.libraryModels.some((model) => model.id === object.modelId && roleOf(model) === 'light')) continue;
+        const isLight = object.type === 'led'
+            || (object.type === 'model' && state.libraryModels.some((model) => model.id === object.modelId && roleOf(model) === 'light'));
+        if (!isLight) continue;
         if (object.id === id) return true;
         if (++count >= MAX_LIGHT_SOURCES) return false;
     }
@@ -231,10 +236,26 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
     const modelMesh = useModelMesh(model, data.variantId, data.mirrored);
     // VIRTUAL WIRING (wiring/lines.js, store/slices/wiringSlice.js): lights glow when their line (or
     // themselves, out of any line) is on; each light has its own light source, MAX_LIGHT_SOURCES in the scene
-    // procedural wall plate (models/plate.js): a switch whose every command key is its own switch in the wiring
+    // built-in PROCEDURAL pieces (models/procedural.js): the wall plate (models/plate.js), a switch whose every
+    // command key is its own switch in the wiring, and the LED strip (models/ledStrip.js), a light
     const isPlate = data.type === 'plate';
-    const plateGeo = isPlate ? plateGeometry(data.commands, data.sockets) : null;
-    const role = isPlate ? 'switch' : roleOf(model);
+    const isLed = data.type === 'led';
+    const procGeo = proceduralGeometry(data);
+    const role = isPlate ? 'switch' : isLed ? 'light' : roleOf(model);
+    // light buttons over the selected switch (SwitchBulbs.jsx): its keys left to right, above its top center
+    const showBulbs = useStore((state) => role === 'switch' && state.objects.selectedId === data.id && state.workspace !== 'builder');
+    const bulbs = useMemo(() => {
+        if (!showBulbs) return null;
+        if (isPlate) {
+            const layout = plateLayout(data.commands, data.sockets);
+            const keys = layout?.slots.filter((slot) => slot.kind === 'command').map((slot) => keyWiringId(data.id, slot.key)) ?? [];
+            return { keys, anchor: [0, (layout?.height ?? 0) + 0.005, (layout?.depth ?? 0) / 2] };
+        }
+        const geometry = modelMesh.geometry;
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        const { min, max } = geometry.boundingBox;
+        return { keys: [data.id], anchor: [(min.x + max.x) / 2, max.y + 0.005, max.z] };
+    }, [showBulbs, isPlate, data.commands, data.sockets, data.id, modelMesh.geometry]);
     const isOn = useStore((state) => role === 'light' && isLightOn(state.lines, state.lightsOn, state.iot, data.id));
     const isLightSource = useStore((state) => role === 'light' && isLightSourceOf(state, data.id));
     // while a switch picks its lights: the lights already on its line are outlined
@@ -591,11 +612,11 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
     const showHover = isHovered && !isSelected && isGrabbing === false && !isGizmoDragging && lockColor == null;
     // furniture: shared geometry / materials as props, never disposed by React (tinted copies while hovered);
     // raycasts walk the geometry's BVH (loadModel.js; the placeholder box has none: plain three.js raycast)
-    const bodyMaterials = isOn ? glowingMaterials(modelMesh.materials, model.glow) : modelMesh.materials;
-    const plateMats = isPlate ? plateMaterials(data.finish) : null;
-    const modelProps = isPlate ? {
-        geometry: plateGeo,
-        material: showHover ? tintedMaterials(plateMats, hoverColor, HOVER_TINT) : plateMats,
+    const bodyMaterials = isModel && isOn ? glowingMaterials(modelMesh.materials, model.glow) : modelMesh.materials;
+    const procMats = isPlate ? plateMaterials(data.finish) : isLed ? ledMaterials(isOn) : null;
+    const modelProps = procGeo ? {
+        geometry: procGeo,
+        material: showHover ? tintedMaterials(procMats, hoverColor, HOVER_TINT) : procMats,
         dispose: null
     } : isModel && {
         geometry: modelMesh.geometry,
@@ -618,7 +639,7 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
                 enabled={showPivot && isSelected && !isGrabbing && lockColor == null}
                 depthTest={false}
                 scale={GIZMO_SCALE}
-                disableScaling={isModel || isPlate}
+                disableScaling={isModel || procGeo != null}
                 anchor={[0, 0, 0]}
                 onDragStart={handlePivotDragStart}
                 onDrag={handlePivotDrag}
@@ -634,16 +655,22 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
                     onClick={handleClick}
                     {...modelProps}
                 >
-                    {!isModel && !isPlate && renderGeometry(data.geometryType)}
+                    {!isModel && !procGeo && renderGeometry(data.geometryType)}
                     {/* hover overlay: emissive tint, so it shows on any base color and in any lighting */}
-                    {!isModel && !isPlate && <meshStandardMaterial
+                    {!isModel && !procGeo && <meshStandardMaterial
                         color={data.color}
                         emissive={showHover ? hoverColor : '#000000'}
                         emissiveIntensity={HOVER_TINT}
                     />}
-                    {outline && <SelectionOutline key={`${outline.key}${(plateGeo ?? modelMesh.geometry).uuid}`} color={outline.color} thickness={outline.thickness} />}
+                    {outline && <SelectionOutline key={`${outline.key}${(procGeo ?? modelMesh.geometry).uuid}`} color={outline.color} thickness={outline.thickness} />}
                     {/* always mounted, 0 when off: adding / removing a light recompiles every material */}
-                    {isLightSource && modelMesh.loaded && (
+                    {/* LED strip: one source in front of the middle, stronger with the length (ponytail: a long
+                        strip is not a point; RectAreaLight or a few sources along it if it shows) */}
+                    {isLightSource && isLed && (
+                        <pointLight position={ledLightPoint} color={LIGHT_COLOR} distance={LIGHT_DISTANCE} decay={2}
+                            intensity={isOn ? LIGHT_INTENSITY * Math.min(2, Math.max(0.5, data.length)) : 0} />
+                    )}
+                    {isLightSource && isModel && modelMesh.loaded && (
                         <pointLight position={glowPoint(modelMesh.geometry, modelMesh.materials, model.glow)}
                             color={LIGHT_COLOR} intensity={isOn ? LIGHT_INTENSITY : 0} distance={LIGHT_DISTANCE} decay={2} />
                     )}
@@ -654,6 +681,7 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
                     ))}
                 </mesh>
                 {notes.map((note) => <NotePin key={note.id} note={note} objectScale={data.scale} />)}
+                {bulbs && <SwitchBulbs keys={bulbs.keys} anchor={bulbs.anchor} />}
             </PivotControls>
         </group>
         {/* where the object is / will land while it is moved (sibling: lives in board space) */}
