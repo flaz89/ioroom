@@ -15,6 +15,8 @@ import { createMaterialLibrarySlice } from "./slices/materialLibrarySlice";
 import { createModelLibrarySlice } from "./slices/modelLibrarySlice";
 import { createWorkspaceSlice } from "./slices/workspaceSlice";
 import { createLookSlice } from "./slices/lookSlice";
+import { createWiringSlice } from "./slices/wiringSlice";
+import { createIotSlice } from "./slices/iotSlice";
 
 // main store
 export const useStore = create((set, get) => ({
@@ -33,7 +35,9 @@ export const useStore = create((set, get) => ({
     ...createMaterialLibrarySlice(set, get),
     ...createModelLibrarySlice(set, get),
     ...createWorkspaceSlice(set, get),
-    ...createLookSlice(set, get)
+    ...createLookSlice(set, get),
+    ...createWiringSlice(set, get),
+    ...createIotSlice(set, get)
 }))
 
 // dev only: the store from the browser console (debugging: e.g. copy(JSON.stringify(ioroom.getState().plan)))

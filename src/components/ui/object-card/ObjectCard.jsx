@@ -1,11 +1,14 @@
 import './object-card.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../../../store/appStore';
 import { useModel } from '../../../models/catalog';
+import { roleOf } from '../../../models/grouping';
 import { modelFileUrl } from '../../../models/modelsApi';
 import { variantOf, variantPriceKey, variantTint, variantsLabel } from '../../../models/variants';
 import { DEFAULT_VAT, formatEuro, priceBreakdown } from '../../../materials/pricing';
 import { isLockedByOther } from '../../../sync/presence';
+import WiringSection from './WiringSection';
+import PlateCard from './PlateCard';
 
 /*
 * Product card of the selected furniture piece (plan U8), Designer and Tour: manufacturer, name, size, "Fixed",
@@ -18,9 +21,11 @@ import { isLockedByOther } from '../../../sync/presence';
 * (priceSnapshots, models/variants.js).
 * Mirror: left/right version of the piece (setObjectMirrored; the thumbnail flips with it). Not in the tour
 * (a visit changes the variant, never the piece).
+* Lights and switches (roleOf: Lighting, Electrical → Switches): their wiring, WiringSection.jsx.
+* Procedural wall plates (type 'plate', models/plate.js): PlateCard.jsx.
 */
 export default function ObjectCard() {
-    const object = useStore((state) => state.objects.instances.find((obj) => obj.id === state.objects.selectedId && obj.type === 'model'));
+    const object = useStore((state) => state.objects.instances.find((obj) => obj.id === state.objects.selectedId && (obj.type === 'model' || obj.type === 'plate')));
     const hidden = useStore((state) => state.workspace === 'builder');
     const isTour = useStore((state) => state.workspace === 'tour');
     const [open, setOpen] = useState(false);
@@ -29,15 +34,24 @@ export default function ObjectCard() {
     const snapshot = useStore((state) => object ? state.priceSnapshots[variantPriceKey(object.modelId, object.variantId)] : null);
     const setObjectVariant = useStore((state) => state.setObjectVariant);
     const setObjectMirrored = useStore((state) => state.setObjectMirrored);
+    // linking lights (WiringSection.jsx) belongs to the selected switch: it ends when the selection changes
+    // (collapsing the card keeps it, to see the scene)
+    const objectId = object?.id;
+    useEffect(() => {
+        const { linkingSwitch, stopLinking } = useStore.getState();
+        if (linkingSwitch && linkingSwitch.split('#')[0] !== objectId) stopLinking(); // plate keys: `<id>#<key>`
+    }, [objectId]);
     if (!object || hidden) return null;
 
-    const name = model?.name ?? snapshot?.name ?? 'Unknown piece';
+    const isPlate = object.type === 'plate';
+    const name = isPlate ? 'Living Now plate' : model?.name ?? snapshot?.name ?? 'Unknown piece';
     const toggle = (
         <button className="object-card-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
             {name}<span className="object-card-chevron" aria-hidden="true">{open ? '▴' : '▾'}</span>
         </button>
     );
     if (!open) return <div className="object-card">{toggle}</div>;
+    if (isPlate) return <div className="object-card is-open">{toggle}<PlateCard object={object} /></div>;
 
     if (!model) {
         return (
@@ -80,6 +94,7 @@ export default function ObjectCard() {
                         ))}
                     </div>
                 )}
+                {roleOf(model) && <WiringSection id={object.id} role={roleOf(model)} />}
                 {variant.code && <span className="object-card-meta">Code {variant.code}</span>}
                 {amounts ? (
                     <div className="object-card-price">

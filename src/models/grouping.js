@@ -10,6 +10,8 @@
 * "Basic shapes" (SHAPES) is a special category, always shown: the primitives of objectsList (objectsSlice.js).
 */
 export const SHAPES = 'shapes';
+// Category of the built-in procedural wall plate (models/plate.js), shown even without catalog models
+export const PLATE_CATEGORY = 'electrical';
 
 export const MODEL_CATEGORIES = [
     { id: 'seating', label: 'Seating', subtypes: [['chair', 'Chairs'], ['armchair', 'Armchairs'], ['sofa', 'Sofas'], ['stool', 'Stools'], ['bench', 'Benches']] },
@@ -19,6 +21,7 @@ export const MODEL_CATEGORIES = [
     { id: 'kitchens', label: 'Kitchens', subtypes: [['base', 'Base units'], ['wall-unit', 'Wall units'], ['tall', 'Tall units'], ['island', 'Islands'], ['appliance', 'Appliances']] },
     { id: 'bathroom', label: 'Bathroom', subtypes: [['vanity', 'Vanities'], ['toilet', 'Toilets & bidets'], ['shower', 'Showers'], ['bathtub', 'Bathtubs']] },
     { id: 'lighting', label: 'Lighting', subtypes: [['ceiling', 'Ceiling'], ['floor', 'Floor'], ['table', 'Table'], ['wall', 'Wall']] },
+    { id: 'electrical', label: 'Electrical', subtypes: [['switch', 'Switches'], ['socket', 'Sockets']] },
     { id: 'decor', label: 'Decor', subtypes: [['rug', 'Rugs'], ['plant', 'Plants'], ['mirror', 'Mirrors'], ['art', 'Art'], ['curtain', 'Curtains']] },
     { id: 'outdoor', label: 'Outdoor', subtypes: [['seating', 'Seating'], ['tables', 'Tables'], ['shade', 'Umbrellas & shade'], ['planter', 'Planters']] }
 ].map((category) => ({
@@ -36,11 +39,17 @@ export function subtypeOf(model) {
     return listed ? model.subtype : 'other';
 }
 
+// Electrical role from the catalog place (IoT wiring, wiring/lines.js): Lighting = light, Electrical →
+// Switches = switch, anything else = plain furniture (null)
+export const roleOf = (model) =>
+    (model?.category === 'lighting' ? 'light' : model?.category === 'electrical' && model.subtype === 'switch' ? 'switch' : null);
+
 const ofBrand = (models, brand) => (brand == null ? models : models.filter((model) => model.brand === brand));
 
 // Categories with at least one model (of `brand`, null = any), in MODEL_CATEGORIES order, then Basic shapes
 export function categoriesWith(models, brand = null) {
     const present = new Set(ofBrand(models, brand).map((model) => model.category));
+    if (brand == null) present.add(PLATE_CATEGORY); // the procedural wall plate (models/plate.js) is always there
     return [...MODEL_CATEGORIES.filter((category) => present.has(category.id)), SHAPES_CATEGORY];
 }
 

@@ -1,6 +1,6 @@
 // Check for grouping.js: node src/models/grouping.check.mjs
 import assert from 'node:assert/strict';
-import { brandsOf, categoriesWith, familyName, groupFamilies, modelsIn, searchModels, subtypesIn } from './grouping.js';
+import { brandsOf, categoriesWith, familyName, groupFamilies, modelsIn, roleOf, searchModels, subtypesIn } from './grouping.js';
 
 const model = (id, brand, category, subtype, codes = []) => ({ id, name: id, brand, category, subtype, variants: codes.map((code) => ({ code })) });
 const list = [
@@ -12,9 +12,10 @@ const list = [
 ];
 const ids = (items) => items.map((item) => item.id);
 
-// categories: only the ones with models, catalog order, Basic shapes always last
-assert.deepEqual(ids(categoriesWith(list)), ['seating', 'storage', 'shapes']);
-assert.deepEqual(ids(categoriesWith([])), ['shapes']);
+// categories: only the ones with models, catalog order, Basic shapes always last; Electrical always
+// (built-in wall plate), except under a manufacturer filter
+assert.deepEqual(ids(categoriesWith(list)), ['seating', 'storage', 'electrical', 'shapes']);
+assert.deepEqual(ids(categoriesWith([])), ['electrical', 'shapes']);
 // brand filter narrows categories, chips and models (AE5)
 assert.deepEqual(ids(categoriesWith(list, 'Nordic')), ['seating', 'shapes']);
 assert.deepEqual(ids(subtypesIn(list, 'seating')), ['chair', 'sofa', 'other']);
@@ -44,4 +45,10 @@ assert.equal(familyName({ name: 'Spacer double_seat' }, { name: 'Spacer triple_s
 assert.equal(familyName({ name: 'A' }, { name: 'B' }), 'B');
 assert.equal(familyName({ name: 'A', family: 'X' }, { name: 'B' }), 'X');
 assert.equal(familyName({ name: 'A', family: 'X' }, { name: 'B', family: 'Y' }), 'Y');
+// electrical role from the catalog place
+assert.equal(roleOf({ category: 'lighting', subtype: 'table' }), 'light');
+assert.equal(roleOf({ category: 'electrical', subtype: 'switch' }), 'switch');
+assert.equal(roleOf({ category: 'electrical', subtype: 'socket' }), null);
+assert.equal(roleOf({ category: 'seating', subtype: 'switch' }), null);
+assert.equal(roleOf(null), null);
 console.log('grouping: ok');

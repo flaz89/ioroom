@@ -13,7 +13,10 @@ import { meshSpherecast } from "../controls/meshSpherecast";
 import { objectMeshes } from "./objectMeshes";
 import { setCursorGrabbing, setCursorHover } from "../sceneCursor";
 import { isFixedPiece, useModel } from "../../../models/catalog";
-import { tintedMaterials, useModelMesh } from "../../../models/useModelMesh";
+import { roleOf } from "../../../models/grouping";
+import { keyAt, keyWiringId, plateGeometry, plateLayout, plateMaterials } from "../../../models/plate";
+import { glowingMaterials, glowPoint, tintedMaterials, useModelMesh } from "../../../models/useModelMesh";
+import { isOn as isLightOn, lineOf } from "../../../wiring/lines";
 import { acceleratedRaycast } from "three-mesh-bvh";
 
 function renderGeometry(type) {
@@ -102,6 +105,25 @@ const HOVER_TINT = 0.15;               // strength of the hover tint (emissive i
 // Lowered 05/11 (Flavio): the emissive is a light source for the desktop SSGI, at 3 (and 0.35 above) it painted
 // the walls and chairs around in the user's color. Calibration knobs.
 const MODEL_HOVER_TINT = .3;
+// Virtual wiring: light source of a light that is on (no shadows: Quest 2), outline of the lights already
+// on the switch whose lights are being picked
+const LIGHT_COLOR = '#ffd9a0';
+const LIGHT_INTENSITY = 6;   // to tune with the exposure
+const LIGHT_DISTANCE = 6;    // m
+// ponytail: the first MAX_LIGHT_SOURCES lights of the scene (instance order) carry a light, the others only
+// glow; on or off they stay mounted (a light count change recompiles every material). Raise / lower after
+// measuring on the Quest 2; nearest-to-the-viewer choice if scenes get many lamps.
+const MAX_LIGHT_SOURCES = 8;
+function isLightSourceOf(state, id) {
+    let count = 0;
+    for (const object of state.objects.instances) {
+        if (object.type !== 'model' || !state.libraryModels.some((model) => model.id === object.modelId && roleOf(model) === 'light')) continue;
+        if (object.id === id) return true;
+        if (++count >= MAX_LIGHT_SOURCES) return false;
+    }
+    return false;
+}
+const LINKED_COLOR = '#ffd166';
 const HOVER_FALLBACK_COLOR = '#ffffff'; // hover tint without a shared room
 // XR: a ray resting this long on a furniture piece selects it and opens its product card (xr-ui/VRObjectPanel.jsx)
 const CARD_DWELL_MS = 1500;
@@ -205,7 +227,20 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
     const hoverColor = useSelfColor() ?? HOVER_FALLBACK_COLOR;
     // catalog furniture: shared geometry and variant materials (placeholder box while loading / unknown)
     const isModel = data.modelId != null;
-    const modelMesh = useModelMesh(useModel(data.modelId), data.variantId, data.mirrored);
+    const model = useModel(data.modelId);
+    const modelMesh = useModelMesh(model, data.variantId, data.mirrored);
+    // VIRTUAL WIRING (wiring/lines.js, store/slices/wiringSlice.js): lights glow when their line (or
+    // themselves, out of any line) is on; each light has its own light source, MAX_LIGHT_SOURCES in the scene
+    // procedural wall plate (models/plate.js): a switch whose every command key is its own switch in the wiring
+    const isPlate = data.type === 'plate';
+    const plateGeo = isPlate ? plateGeometry(data.commands, data.sockets) : null;
+    const role = isPlate ? 'switch' : roleOf(model);
+    const isOn = useStore((state) => role === 'light' && isLightOn(state.lines, state.lightsOn, state.iot, data.id));
+    const isLightSource = useStore((state) => role === 'light' && isLightSourceOf(state, data.id));
+    // while a switch picks its lights: the lights already on its line are outlined
+    const isLinked = useStore((state) => role === 'light' && state.linkingSwitch != null
+        && lineOf(state.lines, state.linkingSwitch)?.lights.includes(data.id) === true);
+    const pressRef = useRef(null); // at press: was the object selected, where it was (a drag is no click)
     // true while a grab started on a locked object (or lost the tie): the grab does nothing until released
     const blockedGrabRef = useRef(false);
     // first-person XR ('free'): a FIXED piece is never grabbed; trying flashes a grey outline (FIXED_FLASH_MS)
@@ -248,9 +283,18 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
     // CLICK on mesh
     const handleClick = (event) => {
         event.stopPropagation();
-        if (useStore.getState().notes.placing) return; // the press sticks a post-it note (scene/notes/Notes.jsx)
-        if (useStore.getState().measures.active) return; // the click places a ruler point (scene/measure/Measures.jsx)
-        if (useStore.getState().workspace === 'builder') return; // furniture is locked while building (workspaceSlice.js)
+        const state = useStore.getState();
+        const press = pressRef.current;
+        pressRef.current = null;
+        if (state.notes.placing) return; // the press sticks a post-it note (scene/notes/Notes.jsx)
+        if (state.measures.active) return; // the click places a ruler point (scene/measure/Measures.jsx)
+        if (state.workspace === 'builder') return; // furniture is locked while building (workspaceSlice.js)
+        // linking lights to a switch (its card): a light joins / leaves its line, anything else is ignored
+        if (state.linkingSwitch) {
+            if (role === 'light' && data.id !== state.linkingSwitch) state.linkLight(data.id);
+            return;
+        }
+        if (press?.toggled) return; // a switch turned its line on / off (release, below)
         selectObject(data.id);
     };
 
@@ -261,7 +305,7 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
     // and in a layout effect so they run before useHandle binds its own listeners.
     // read by the listeners below (bound once, before useHandle's: see above)
     const dwellRef = useRef({});
-    useLayoutEffect(() => { dwellRef.current = { pointerRotation, isModel, id: data.id }; });
+    useLayoutEffect(() => { dwellRef.current = { pointerRotation, isModel, id: data.id, role, plate: isPlate ? plateLayout(data.commands, data.sockets) : null }; });
     useLayoutEffect(() => {
         const mesh = meshRef.current;
         const setOrbitEnabled = (enabled) => {
@@ -293,6 +337,28 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
         };
         const rearm = (event) => { if (isRayPointer(event)) startDwell(); };
         const leave = (event) => { if (isRayPointer(event)) { setIsHovered(false); cancelDwell(); } };
+        const recordPress = () => {
+            pressRef.current = { selected: useStore.getState().objects.selectedId === dwellRef.current.id, at: targetRef.current.position.clone() };
+        };
+        // A SWITCH on a line: a click (press + release without moving it) turns the line on / off once the
+        // switch is selected (designer: the first click selects, like moving parts) or at once in the tour.
+        // On the release: a grabbed object gets no click event (useHandle holds the pointer).
+        // Wall plate: the key under the pointer (its own line); plate, sockets and blanks switch nothing.
+        const release = (event) => {
+            const press = pressRef.current;
+            const state = useStore.getState();
+            if (press == null || dwellRef.current.role !== 'switch' || press.at.distanceTo(targetRef.current.position) > 1e-3) return;
+            if (!press.selected && state.workspace !== 'tour') return;
+            if (state.workspace === 'builder' || state.notes.placing || state.measures.active || state.linkingSwitch) return;
+            const { plate, id } = dwellRef.current;
+            const key = plate && event.point ? keyAt(plate, mesh.worldToLocal(event.point.clone()).x) : null;
+            const wiringId = plate ? (key == null ? null : keyWiringId(id, key)) : id;
+            if (wiringId == null || !lineOf(state.lines, wiringId)) return;
+            press.toggled = true;
+            state.toggleLightOf(wiringId);
+        };
+        mesh.addEventListener('pointerdown', recordPress); // before useHandle's grab, which selects
+        mesh.addEventListener('pointerup', release);
         mesh.addEventListener('pointerdown', cancelDwell);
         mesh.addEventListener('pointerdown', lock);
         mesh.addEventListener('pointerup', unlock);
@@ -308,6 +374,8 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
             mesh.removeEventListener('pointerenter', enter);
             mesh.removeEventListener('pointerleave', leave);
             mesh.removeEventListener('pointerdown', cancelDwell);
+            mesh.removeEventListener('pointerdown', recordPress);
+            mesh.removeEventListener('pointerup', release);
             cancelDwell();
         };
     }, [getThree]);
@@ -340,7 +408,7 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
         // post-it placing mode (scene/notes/Notes.jsx): the press sticks a note, it never grabs
         // builder / tour modes (workspaceSlice.js): furniture is locked (only the designer moves it)
         // fixed pieces in first-person XR: refused (selection still works: handleClick)
-        filter: () => !useStore.getState().notes.placing && !useStore.getState().measures.active
+        filter: () => !useStore.getState().notes.placing && !useStore.getState().measures.active && !useStore.getState().linkingSwitch
             && useStore.getState().workspace === 'designer' && !refuseFixedGrab(),
         translate: true,
         rotate: HANDLE_ROTATE[pointerRotation],
@@ -518,13 +586,20 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
     const outline = lockColor != null ? { key: 'lock', color: lockColor, thickness: 3 }
         : fixedFlash ? { key: 'fixed', color: FIXED_FLASH_COLOR, thickness: 3 }
         : isSelected ? { key: 'selected', color: isDeleteArmed ? 'red' : 'orange', thickness: 2 }
+        : isLinked ? { key: 'linked', color: LINKED_COLOR, thickness: 2 }
         : null;
     const showHover = isHovered && !isSelected && isGrabbing === false && !isGizmoDragging && lockColor == null;
     // furniture: shared geometry / materials as props, never disposed by React (tinted copies while hovered);
     // raycasts walk the geometry's BVH (loadModel.js; the placeholder box has none: plain three.js raycast)
-    const modelProps = isModel && {
+    const bodyMaterials = isOn ? glowingMaterials(modelMesh.materials, model.glow) : modelMesh.materials;
+    const plateMats = isPlate ? plateMaterials(data.finish) : null;
+    const modelProps = isPlate ? {
+        geometry: plateGeo,
+        material: showHover ? tintedMaterials(plateMats, hoverColor, HOVER_TINT) : plateMats,
+        dispose: null
+    } : isModel && {
         geometry: modelMesh.geometry,
-        material: showHover ? tintedMaterials(modelMesh.materials, hoverColor, MODEL_HOVER_TINT) : modelMesh.materials,
+        material: showHover ? tintedMaterials(bodyMaterials, hoverColor, MODEL_HOVER_TINT) : bodyMaterials,
         raycast: acceleratedRaycast,
         dispose: null
     };
@@ -543,7 +618,7 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
                 enabled={showPivot && isSelected && !isGrabbing && lockColor == null}
                 depthTest={false}
                 scale={GIZMO_SCALE}
-                disableScaling={isModel}
+                disableScaling={isModel || isPlate}
                 anchor={[0, 0, 0]}
                 onDragStart={handlePivotDragStart}
                 onDrag={handlePivotDrag}
@@ -559,14 +634,19 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
                     onClick={handleClick}
                     {...modelProps}
                 >
-                    {!isModel && renderGeometry(data.geometryType)}
+                    {!isModel && !isPlate && renderGeometry(data.geometryType)}
                     {/* hover overlay: emissive tint, so it shows on any base color and in any lighting */}
-                    {!isModel && <meshStandardMaterial
+                    {!isModel && !isPlate && <meshStandardMaterial
                         color={data.color}
                         emissive={showHover ? hoverColor : '#000000'}
                         emissiveIntensity={HOVER_TINT}
                     />}
-                    {outline && <SelectionOutline key={`${outline.key}${modelMesh.geometry.uuid}`} color={outline.color} thickness={outline.thickness} />}
+                    {outline && <SelectionOutline key={`${outline.key}${(plateGeo ?? modelMesh.geometry).uuid}`} color={outline.color} thickness={outline.thickness} />}
+                    {/* always mounted, 0 when off: adding / removing a light recompiles every material */}
+                    {isLightSource && modelMesh.loaded && (
+                        <pointLight position={glowPoint(modelMesh.geometry, modelMesh.materials, model.glow)}
+                            color={LIGHT_COLOR} intensity={isOn ? LIGHT_INTENSITY : 0} distance={LIGHT_DISTANCE} decay={2} />
+                    )}
                     {isModel && modelMesh.parts.map((part) => (
                         <MovingPart key={part.name} part={part} moved={data.moved?.[part.name] === true} objectId={data.id}
                             targetRef={targetRef} outline={outline}

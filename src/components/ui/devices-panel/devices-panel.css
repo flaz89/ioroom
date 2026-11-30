@@ -1,0 +1,48 @@
+/* Devices panel (DevicesPanel.jsx): the share panel's modal, wider, one block per device */
+.devices-panel {
+    width: 300px;
+    max-height: 80vh;
+    overflow-y: auto;
+    align-items: stretch;
+}
+
+.devices-item {
+    display: flex;
+    flex-direction: column;
+    gap: .4em;
+    padding-bottom: .6em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.devices-row {
+    display: flex;
+    align-items: center;
+    gap: .4em;
+}
+
+.devices-row button {
+    flex: 1;
+    padding: .35em;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.25);
+    color: white;
+    font: inherit;
+    cursor: pointer;
+}
+
+.devices-row button.is-danger { color: #ff8a80; }
+
+.devices-dot {
+    flex: none;
+    width: .6em;
+    height: .6em;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.devices-dot.is-online { background: #4ade80; }
+
+.devices-meta { opacity: .7; }
+
+.devices-error { color: #ff8a80; }

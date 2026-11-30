@@ -8,10 +8,11 @@
 *                                         rendered by the browser), name, brand, category, subtype (shape
 *                                         only: the lists live in the client), size (JSON [w, h, d] meters),
 *                                         fixed ('true' | 'false'), url (optional), variants (JSON, see below),
-*                                         materialLabels (JSON, optional), family (optional)
+*                                         materialLabels (JSON, optional), family (optional),
+*                                         glow (optional)
 *                                         -> record     owner only (Authorization: Bearer <ADMIN_TOKEN>)
-*   PATCH  /api/models/:id                JSON { name, brand, family, category, subtype, size, fixed, url,
-*                                         variants, materialLabels }
+*   PATCH  /api/models/:id                JSON { name, brand, family, category, subtype, size, fixed,
+*                                         glow, url, variants, materialLabels }
 *                                         (any subset; variants replaces the whole list and deletes the
 *                                         variant textures no variant uses any more) -> record   owner only
 *   POST   /api/models/:id/textures       multipart: file (one or more images, max 4 MB each)
@@ -25,11 +26,12 @@
 *   DELETE /api/models/:id                -> 204        owner only: removes the record and every file of its prefix
 *   GET    /files/models/:owner/:id/:file -> the file (public, immutable, cached for a year)
 *
-* Record: { id, owner, name, brand, family, category, subtype, size, fixed, url, files: { glb, thumb } (R2 keys),
+* Record: { id, owner, name, brand, family, category, subtype, size, fixed, glow, url, files: { glb, thumb } (R2 keys),
 * materialLabels, variants: [{ id, name, code, price, vatRate, swatch, overrides }], createdAt }.
 * materialLabels = { <GLB material name>: 'Leather' } (name shown on the product card); swatch = '#rrggbb'
 * color of the variant's dot on the card, or null. family = name of the product the model is a module of
-* (sofa modules...), or null: the catalog shows a family as one tile.
+* (sofa modules...), or null: the catalog shows a family as one tile. glow = GLB material of a light (category
+* lighting, the client's roles: src/models/grouping.js roleOf) that lights up on a light that is on, or null.
 * A variant changes the GLB's materials by name: overrides = { <material name>: { tint?: '#rrggbb',
 * map?: <R2 key of a texture of this model> } }. price = net € per piece (VAT excluded).
 * The browser checks the GLB contract (one mesh node, at least one texture) before the upload; the server
@@ -146,6 +148,8 @@ function readFields(raw, id, partial = false) {
     }
     if (has('family')) fields.family = text(raw.family) || null; // modules of one product, one tile in the catalog
     if (has('fixed')) fields.fixed = raw.fixed === true || raw.fixed === 'true';
+    // glow = the GLB material of a light (category lighting) that lights up when it is on
+    if (has('glow')) fields.glow = text(raw.glow, 100) || null;
     if (has('url')) {
         fields.url = text(raw.url, 500) || null;
         if (fields.url != null && !/^https?:\/\/\S+$/i.test(fields.url)) return { error: 'The link must start with http:// or https://' };
@@ -242,7 +246,7 @@ export async function handleModels(request, env, { cors, isOwner }) {
         if (!form) return error('Expected a multipart form', 400);
         const newId = crypto.randomUUID();
         const { fields, error: invalid } = readFields(Object.fromEntries(
-            ['name', 'brand', 'family', 'category', 'subtype', 'size', 'fixed', 'url', 'variants', 'materialLabels'].map((key) => [key, form.get(key)])
+            ['name', 'brand', 'family', 'category', 'subtype', 'size', 'fixed', 'glow', 'url', 'variants', 'materialLabels'].map((key) => [key, form.get(key)])
         ), newId);
         if (invalid) return error(invalid, 400);
         const glb = form.get('glb');

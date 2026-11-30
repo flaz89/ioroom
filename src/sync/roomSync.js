@@ -7,6 +7,7 @@ import { bindVoice, leaveVoice } from './voice';
 import { bindSun } from './sunSync';
 import { bindFieldMap } from './fieldMapSync';
 import { LOCAL, SEED, isOwnOrigin, startHistory } from './history';
+import { EMPTY_IOT } from '../store/slices/iotSlice';
 
 /*
 * Shared room sync: keeps the scene objects (store objects.instances) identical on every device that
@@ -201,6 +202,9 @@ export function connectRoom(room) {
         (state) => state.measures.items, (list) => useStore.getState().setMeasureItems(list));
     const unbindAwareness = provider ? bindAwareness(provider.awareness) : () => {};
     const unbindVoice = provider ? bindVoice(provider, API_ORIGIN) : () => {};
+    // IoT state of the room's devices ({ iot } custom message from the hub: store/slices/iotSlice.js)
+    const onHubMessage = (text) => { if (text.startsWith('{"iot"')) useStore.getState().setIot(JSON.parse(text).iot); };
+    provider?.on('custom-message', onHubMessage);
     const unbindSun = bindSun(doc, provider);
     const unbindSurfaces = bindFieldMap(doc, provider, {
         name: 'surfaces',
@@ -225,6 +229,17 @@ export function connectRoom(room) {
         read: (state) => state.openDoors,
         write: (values) => useStore.getState().setOpenDoors(values)
     });
+    // virtual wiring (store/slices/wiringSlice.js): lines in the undo history, on / off outside it like doors
+    const unbindLines = bindFieldMap(doc, provider, {
+        name: 'lines',
+        read: (state) => state.lines,
+        write: (values) => useStore.getState().setLines(values)
+    });
+    const unbindLights = bindFieldMap(doc, provider, {
+        name: 'lights',
+        read: (state) => state.lightsOn,
+        write: (values) => useStore.getState().setLightsOn(values)
+    });
     // look of the environment (exposure, environment light): shared, never in the undo history
     const unbindLook = bindFieldMap(doc, provider, {
         name: 'look',
@@ -246,6 +261,10 @@ export function connectRoom(room) {
         unbindPrices();
         unbindLook();
         unbindDoors();
+        unbindLines();
+        provider?.off('custom-message', onHubMessage);
+        useStore.getState().setIot(EMPTY_IOT);
+        unbindLights();
         unbindPlan();
         unbindVoice();
         unbindAwareness();

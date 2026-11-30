@@ -19,6 +19,8 @@ const paths = {
     bathroom: <><path d="M6 24h36v4a10 10 0 0 1-10 10H16A10 10 0 0 1 6 28z" /><path d="M12 24V12a4 4 0 0 1 8 0M14 38l-2 4M34 38l2 4" /></>,
     // pendant lamp: cord, shade, light
     lighting: <><path d="M24 4v12M14 28a10 10 0 0 1 20 0z" /><path d="M24 33v3M17 34l-2 3M31 34l2 3" /></>,
+    // wall switch: plate with a rocker
+    electrical: <><rect x="10" y="10" width="28" height="28" rx="3" /><rect x="19" y="16" width="10" height="16" rx="1.5" /><path d="M19 24h10" /></>,
     // vase with a plant
     decor: <><path d="M17 26h14l-2 16H19z" /><path d="M24 26V12M24 18c-6 0-9-4-9-8 5 0 9 3 9 8M24 15c5 0 8-3 8-7-5 0-8 3-8 7" /></>,
     // garden umbrella over a small table
@@ -43,7 +45,8 @@ const shapes = {
     knot: <path d="M24.0 19.4 26.9 19.6 29.7 20.2 32.3 21.3 34.6 22.6 36.5 24.2 37.9 26.1 38.9 28.0 39.3 29.9 39.2 31.8 38.5 33.4 37.4 34.8 35.9 35.8 34.0 36.4 31.9 36.5 29.6 36.2 27.2 35.4 24.9 34.1 22.7 32.3 20.8 30.2 19.2 27.8 17.9 25.2 17.0 22.4 16.6 19.7 16.6 17.0 17.1 14.6 18.0 12.4 19.1 10.6 20.6 9.3 22.3 8.5 24.0 8.2 25.7 8.5 27.4 9.3 28.9 10.6 30.0 12.4 30.9 14.6 31.4 17.0 31.4 19.7 31.0 22.4 30.1 25.2 28.8 27.8 27.2 30.2 25.3 32.3 23.1 34.1 20.8 35.4 18.4 36.2 16.1 36.5 14.0 36.4 12.1 35.8 10.6 34.8 9.5 33.4 8.8 31.8 8.7 29.9 9.1 28.0 10.1 26.1 11.5 24.2 13.4 22.6 15.7 21.3 18.3 20.2 21.1 19.6Z" />
 };
 
-export const ShapeIcon = ({ type, ...size }) => <Icon {...size}>{shapes[type]}</Icon>;
+// the procedural wall plate (models/plate.js) is dragged like a shape, with the Electrical symbol
+export const ShapeIcon = ({ type, ...size }) => <Icon {...size}>{type === 'plate' ? paths.electrical : shapes[type]}</Icon>;
 
 export default function CategoryIcon({ id, ...size }) {
     return <Icon {...size}>{paths[id]}</Icon>;

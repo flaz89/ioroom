@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../../store/appStore';
-import { MODEL_CATEGORIES, brandsOf, familiesOf, subtypeOf } from '../../../models/grouping';
+import { MODEL_CATEGORIES, brandsOf, familiesOf, roleOf, subtypeOf } from '../../../models/grouping';
 import { createModel, modelFileUrl, replaceModelFiles, updateModel, uploadModelTextures } from '../../../models/modelsApi';
 import { inspectGlb } from '../../../models/inspectGlb';
 import { loadModel, modelMaterialNames } from '../../../models/loadModel';
@@ -16,7 +16,8 @@ import './model-create.css';
 * - GLB file: checked in the browser (models/inspectGlb.js: one mesh node, at least one texture; size and
 *   material names read from it) and its thumbnail rendered here (models/thumbnail.js), shown as preview;
 * - card: name, manufacturer (suggestions from the catalog), category, subtype, Fixed (proposed from category
-*   and size, models/fixedProposal.js, until the owner changes it), manufacturer link;
+*   and size, models/fixedProposal.js, until the owner changes it), the glowing material of a light (the
+*   electrical role comes from the category: models/grouping.js roleOf), manufacturer link;
 * - materials: a display name for each material of the GLB ("Leather", shown on the product card);
 * - variants: name, code, net price per piece, VAT %, optional dot color on the product card (else its
 *   tint, models/variants.js variantTint), and for each material of the GLB an optional tint
@@ -60,6 +61,8 @@ export default function ModelCreateModal({ model = null, initialCategory = 'seat
     const [category, setCategory] = useState(model?.category ?? initialCategory);
     const [subtype, setSubtype] = useState(model ? subtypeOf(model) : firstSubtype(initialCategory));
     const [fixed, setFixed] = useState(model?.fixed ?? null); // null = follow the proposal
+    const [glow, setGlow] = useState(model?.glow ?? '');   // light: GLB material that lights up
+    const isLight = roleOf({ category }) === 'light';
     const [url, setUrl] = useState(model?.url ?? '');
     const [labels, setLabels] = useState(model?.materialLabels ?? {}); // GLB material name -> display name
     const [variants, setVariants] = useState(() => (model ? model.variants.map(fromRecord) : [newVariant('Standard')]));
@@ -147,7 +150,7 @@ export default function ModelCreateModal({ model = null, initialCategory = 'seat
         if (!canSave) return;
         setError(null);
         const materialLabels = glb ? Object.fromEntries(Object.entries(labels).filter(([material]) => names.includes(material))) : labels;
-        const fields = { name: name.trim(), brand: brand.trim(), family: family.trim() || null, category, subtype, fixed: isFixed, url: url.trim() || null, materialLabels };
+        const fields = { name: name.trim(), brand: brand.trim(), family: family.trim() || null, category, subtype, fixed: isFixed, glow: isLight && glow && (names.length === 0 || names.includes(glow)) ? glow : null, url: url.trim() || null, materialLabels };
         const replace = (record) => {
             const { libraryModels, setLibraryModels } = useStore.getState();
             setLibraryModels(libraryModels.some((item) => item.id === record.id)
@@ -247,6 +250,15 @@ export default function ModelCreateModal({ model = null, initialCategory = 'seat
                     <input type="checkbox" checked={isFixed} onChange={(event) => setFixed(event.target.checked)} />
                     <span>Fixed: cannot be moved in first-person VR{fixed == null && size ? ' (proposed)' : ''}</span>
                 </label>
+                {isLight && (
+                    <label>
+                        <span>Glowing material</span>
+                        <select value={names.includes(glow) ? glow : ''} onChange={(event) => setGlow(event.target.value)}>
+                            <option value="">None (light only)</option>
+                            {names.filter(Boolean).map((material) => <option key={material} value={material}>{labels[material] || material}</option>)}
+                        </select>
+                    </label>
+                )}
                 <label>
                     <span>Manufacturer link · optional</span>
                     <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://…" />

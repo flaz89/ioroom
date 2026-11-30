@@ -23,7 +23,7 @@ export const SEED = Symbol('seed');
 // True for transactions made by this device's bindings (their observers must not echo them back)
 export const isOwnOrigin = (origin) => origin === LOCAL || origin === SEED;
 
-const TRACKED_MAPS = ['objects', 'notes', 'measures', 'surfaces', 'partStyles', 'plan'];
+const TRACKED_MAPS = ['objects', 'notes', 'measures', 'surfaces', 'partStyles', 'plan', 'lines'];
 
 // Edits closer than this are merged into one undo step. Needed because one user action can touch
 // several maps in separate transactions (one per binding, same tick).

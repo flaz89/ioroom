@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useStore } from '../../../store/appStore';
 import { objectsList } from '../../../store/slices/objectsSlice';
 import { useModelList } from '../../../models/catalog';
-import { SHAPES, brandsOf, categoriesWith, familyName, groupFamilies, modelsIn, sameFamily, searchModels, subtypesIn } from '../../../models/grouping';
+import { PLATE_CATEGORY, SHAPES, brandsOf, categoriesWith, familyName, groupFamilies, modelsIn, sameFamily, searchModels, subtypesIn } from '../../../models/grouping';
 import { deleteModel, modelFileUrl, updateModel } from '../../../models/modelsApi';
 import { dropPoint, spawnPoint } from '../../../models/spawnPoint';
 import { variantTint } from '../../../models/variants';
@@ -105,6 +105,11 @@ export default function CatalogMenu({ onClose }) {
         setFamilyOf(target.name ? [dragged, target] : [dragged], name);
     };
     const addShape = (type) => { useStore.getState().addObject(type); onClose(); };
+    const addPlate = () => {
+        const { plan, addPlate: add } = useStore.getState();
+        add(spawnPoint(activeLevel(plan), viewGroundPoint()));
+        onClose();
+    };
     const addPicked = () => {
         const { plan, addModel } = useStore.getState();
         addModel(picked.model, picked.variantId, spawnPoint(activeLevel(plan), viewGroundPoint()));
@@ -189,6 +194,8 @@ export default function CatalogMenu({ onClose }) {
         const chips = subtypesIn(models, category, brand);
         const shown = modelsIn(models, { category, subtype, brand });
         const label = categoriesWith(models).find((item) => item.id === category)?.label ?? category;
+        // Electrical: the built-in procedural wall plate (models/plate.js) first, among the switches
+        const plate = category === PLATE_CATEGORY && brand == null && (subtype == null || subtype === 'switch');
         body = (
             <>
                 <BackRow title={label} onBack={() => openCategory(null)} />
@@ -200,10 +207,18 @@ export default function CatalogMenu({ onClose }) {
                         ))}
                     </div>
                 )}
+                {plate && (
+                    <div className="catalog-grid">
+                        <button className="catalog-tile is-shape" onClick={addPlate} onPointerDown={(event) => startPress(event, { type: 'plate' })}>
+                            <CategoryIcon id={PLATE_CATEGORY} />
+                            <span className="catalog-tile-name">Living Now plate</span>
+                        </button>
+                    </div>
+                )}
                 {shown.length > 0
                     ? <ModelGrid models={groupFamilies(shown)} picked={picked} onPick={setPicked} onPress={startPress} manage={manage}
                         onOpenFamily={(item) => { setFamily({ brand: item.brand, family: item.family }); setPicked(null); }} />
-                    : <Empty text={`No ${label.toLowerCase()} from ${brand}`} actions={[['Clear manufacturer', () => setBrand(null)]]} />}
+                    : !plate && <Empty text={`No ${label.toLowerCase()} from ${brand}`} actions={[['Clear manufacturer', () => setBrand(null)]]} />}
             </>
         );
     } else {
@@ -224,12 +239,13 @@ export default function CatalogMenu({ onClose }) {
                     {categories.map((item) => {
                         // tiles of the category: a family counts as one
                         const inCategory = item.id === SHAPES ? [] : groupFamilies(modelsIn(models, { category: item.id, brand }));
+                        const count = inCategory.length + (item.id === PLATE_CATEGORY && brand == null ? 1 : 0); // + the wall plate
                         return (
                             <button key={item.id} className="catalog-tile" onClick={() => openCategory(item.id)}
-                                aria-label={item.id === SHAPES ? item.label : `${item.label}, ${inCategory.length}`}>
+                                aria-label={item.id === SHAPES ? item.label : `${item.label}, ${count}`}>
                                 <CategoryIcon id={item.id} />
                                 <span className="catalog-tile-name">{item.label}</span>
-                                {item.id !== SHAPES && <span className="catalog-tile-count">{inCategory.length}</span>}
+                                {item.id !== SHAPES && <span className="catalog-tile-count">{count}</span>}
                             </button>
                         );
                     })}

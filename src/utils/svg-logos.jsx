@@ -53,6 +53,11 @@ export const svg = {
         <path d="M12.8 5.7L7.2 8.8M7.2 11.2l5.6 3.1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
     </svg>,
 
+    // plug (IoT devices of the room)
+    plug: <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M7 2v4M13 2v4M5 6h10v3a5 5 0 0 1-10 0V6zM10 14v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>,
+
     // sun with rays (sun light settings)
     sun: <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="10" cy="10" r="3.6" fill="currentColor"/>

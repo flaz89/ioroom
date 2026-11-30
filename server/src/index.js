@@ -6,6 +6,7 @@ import { removeAwarenessStates } from 'y-protocols/awareness';
 import { handleMaterials } from './materials.js';
 import { handleModels } from './models.js';
 import { handleUnderlays } from './underlays.js';
+import { shellyCommand, shellyUpdates } from './iot/shelly.js';
 
 /*
 * ioroom shared room = one saved environment (level).
@@ -39,8 +40,16 @@ const MAX_NAME_LENGTH = 80;
 // ponytail: a single registry for the single owner; one registry per user id when accounts arrive
 const OWNER_REGISTRY = 'owner';
 
-// Connections refused by onConnect: their messages are ignored until the socket is closed
-const refused = new WeakSet();
+// Connections refused by onConnect (missing room, unknown device key). Closed at their FIRST MESSAGE, not in
+// onConnect: with hibernation a close sent while the socket is being accepted reached the client only ~10 s
+// later, or never (wrangler dev). Both the app (Yjs sync) and devices (Shelly full status) speak at once;
+// a silent socket is closed after REFUSED_CLOSE_MS. The mark lives in the connection state (survives hibernation).
+const REFUSED_CLOSE_MS = 2000;
+const isRefused = (connection) => connection.state?.refused != null;
+function refuse(connection, code, reason) {
+    connection.setState({ refused: [code, reason] });
+    setTimeout(() => connection.close(code, reason), REFUSED_CLOSE_MS);
+}
 
 // PRESENCE TIMEOUT (same values as the client, src/sync/presence.js): y-partyserver turns Yjs' awareness
 // timeout off and removes a presence only when its socket closes, so a client that vanished without a clean
@@ -52,7 +61,21 @@ const PRESENCE_TIMEOUT_MS = 75000;
 const PRESENCE_TIMEOUT_CODE = 4008;              // close code of a timed-out connection
 const AWARENESS_IDS_KEY = '__ypsAwarenessIds';   // y-partyserver: awareness ids controlled by a connection
 
+// IoT hub (Room, below)
+const IOT_KEY = 'iot';
+const IOT_VALUES_KEY = 'iot:values';
+const DEVICE_UNKNOWN = 4003;           // close code: unknown / changed / removed device key
+const DEVICE_REPLACED = 4009;          // close code: the same device connected again
+const COMMAND_INTERVAL_MS = 300;       // at most one command every 300 ms per entity (no flicker on 230 V)
+const newDeviceKey = () => crypto.randomUUID().replaceAll('-', '');
+// What the user pastes in the device (Shelly: Settings > Outbound WebSocket)
+const deviceUrl = (origin, roomId, key) => `${origin.replace(/^http/, 'ws')}/parties/rooms/${roomId}?device=${key}`;
+
 export class Room extends YServer {
+    // HIBERNATION: with only devices connected (24/7) the object sleeps between their messages and costs
+    // nothing; app clients keep it awake as before (the presence timer runs while they are connected).
+    static options = { hibernate: true };
+
     // onSave cadence: after edits settle (debounce), at most every 10 s while editing, and when the room empties
     static callbackOptions = { debounceWait: 2000, debounceMaxWait: 10000, timeout: 5000 };
 
@@ -110,28 +133,199 @@ export class Room extends YServer {
         return (await this.ctx.storage.get(CREATED_KEY)) === true || (await this.ctx.storage.get(STORAGE_KEY)) != null;
     }
 
+    // IoT DEVICES (docs/plans/2026-11-27-feat-iot-devices-plan.md): a device opens its own WebSocket to the room
+    // URL with `?device=<key>` (Shelly "Outbound WebSocket"). Tagged 'device', it never sees the Yjs document:
+    // getConnections() without a tag (used by YServer for every broadcast, and by the presence timer) lists
+    // only the app's clients ('app').
+    getConnectionTags(connection, context) {
+        return [new URL(context.request.url).searchParams.has('device') ? 'device' : 'app'];
+    }
+
+    getConnections(tag) {
+        return super.getConnections(tag ?? 'app');
+    }
+
     // Existing rooms accept everyone with the link; rooms are created only through the API (create())
     async onConnect(connection, context) {
         if (this.deleted || !(await this.roomExists())) {
-            refused.add(connection);
-            connection.close(ROOM_NOT_FOUND, 'Room not found');
-            return;
+            return refuse(connection, ROOM_NOT_FOUND, 'Room not found');
+        }
+        if (connection.tags.includes('device')) {
+            return this.onDeviceConnect(connection, new URL(context.request.url).searchParams.get('device'));
         }
         this.startPresenceTimeout();
-        return super.onConnect(connection, context);
+        await super.onConnect(connection, context);
+        this.sendCustomMessage(connection, JSON.stringify({ iot: await this.iotSnapshot() }));
     }
 
     onMessage(connection, message) {
-        if (refused.has(connection)) return;
+        if (isRefused(connection)) return connection.close(...connection.state.refused);
+        if (connection.tags.includes('device')) return this.onDeviceMessage(connection, message);
         return super.onMessage(connection, message);
+    }
+
+    // ---- IoT HUB -------------------------------------------------------------------------------------------
+    // Storage (never in the Yjs document: keys must not reach guests):
+    //   IOT_KEY        { devices: { <id>: { id, name, family, key } }, entities: { <id>: { id, device, component,
+    //                  capability, name, guests } } }  (entity id = "<device id>:<component>")
+    //   IOT_VALUES_KEY { <entity id>: { value, at } }  last value reported by the device, written only when it
+    //                  CHANGES (a battery sensor sleeps: "updated 12 min ago" must survive the object's eviction)
+    // App clients get the public snapshot (no keys) as a custom message { iot } on connect and on every change.
+
+    async iotConfig() {
+        return (await this.ctx.storage.get(IOT_KEY)) ?? { devices: {}, entities: {} };
+    }
+
+    // Open connections of a device (a reconnecting device may briefly have two)
+    deviceConnections(deviceId, except) {
+        return [...super.getConnections('device')]
+            .filter((c) => c !== except && c.readyState === WebSocket.READY_STATE_OPEN && c.state?.device === deviceId);
+    }
+
+    async iotSnapshot(except) {
+        const { devices, entities } = await this.iotConfig();
+        return {
+            devices: Object.values(devices).map(({ id, name, family }) => ({ id, name, family, online: this.deviceConnections(id, except).length > 0 })),
+            entities: Object.values(entities),
+            values: (await this.ctx.storage.get(IOT_VALUES_KEY)) ?? {}
+        };
+    }
+
+    // `except`: a device connection that is closing (still listed while onClose runs)
+    async broadcastIot(except) {
+        this.broadcastCustomMessage(JSON.stringify({ iot: await this.iotSnapshot(except) }));
+    }
+
+    async onDeviceConnect(connection, key) {
+        const { devices } = await this.iotConfig();
+        const device = key && Object.values(devices).find((d) => d.key === key);
+        if (!device) {
+            return refuse(connection, DEVICE_UNKNOWN, 'Unknown device key');
+        }
+        // the newest connection wins (the old one is a dead socket the device has given up on)
+        this.deviceConnections(device.id, connection).forEach((c) => c.close(DEVICE_REPLACED, 'Replaced'));
+        connection.setState({ device: device.id }); // kept across hibernation
+        await this.broadcastIot();
+    }
+
+    async onDeviceMessage(connection, text) {
+        const deviceId = connection.state?.device;
+        let message;
+        try { message = JSON.parse(text); } catch { return; }
+        if (message.error) console.log(`[iot] ${deviceId}: ${JSON.stringify(message.error)}`); // a refused command
+        const updates = shellyUpdates(message);
+        if (updates.length === 0) return;
+        const config = await this.iotConfig();
+        const values = (await this.ctx.storage.get(IOT_VALUES_KEY)) ?? {};
+        let configChanged = false, valuesChanged = false;
+        for (const { component, capability, value } of updates) {
+            const id = `${deviceId}:${component}`;
+            if (!config.entities[id]) {
+                config.entities[id] = { id, device: deviceId, component, capability, name: null, guests: false };
+                configChanged = true;
+            }
+            if (JSON.stringify(values[id]?.value) !== JSON.stringify(value)) {
+                values[id] = { value, at: Date.now() };
+                valuesChanged = true;
+            }
+        }
+        if (configChanged) await this.ctx.storage.put(IOT_KEY, config);
+        if (valuesChanged) await this.ctx.storage.put(IOT_VALUES_KEY, values);
+        if (configChanged || valuesChanged) await this.broadcastIot();
+    }
+
+    async onClose(connection, code, reason, wasClean) {
+        if (!connection.tags.includes('device')) return super.onClose(connection, code, reason, wasClean);
+        if (!isRefused(connection)) await this.broadcastIot(connection); // offline
+    }
+
+    // RPC (Worker, POST /api/rooms/:id/iot/:entity): a command for an entity -> { status, error? }.
+    // The state shown stays the one the device reports back (NotifyStatus), never this request.
+    async iotCommand(entityId, value, admin) {
+        const { entities } = await this.iotConfig();
+        const entity = entities[entityId];
+        if (!entity) return { status: 404, error: 'Unknown entity' };
+        if (!entity.guests && !admin) return { status: 403, error: 'Guests cannot command this device' };
+        this.lastCommand ??= new Map(); // ponytail: in memory, forgotten if the object hibernates (fine: > 300 ms)
+        if (Date.now() - (this.lastCommand.get(entityId) ?? 0) < COMMAND_INTERVAL_MS) return { status: 429, error: 'Too fast' };
+        this.commandId = (this.commandId ?? 0) + 1;
+        const request = shellyCommand(entity.component, value, this.commandId);
+        if (!request) return { status: 400, error: 'Unsupported value' };
+        const [connection] = this.deviceConnections(entity.device);
+        if (!connection) return { status: 503, error: 'Device offline' };
+        this.lastCommand.set(entityId, Date.now());
+        connection.send(JSON.stringify(request));
+        return { status: 202 };
+    }
+
+    // RPC, owner only (Worker, /api/rooms/:id/devices...). `url` of a device = what to paste in it.
+    async iotDevices(origin) {
+        const { devices, entities } = await this.iotConfig();
+        const snapshot = await this.iotSnapshot();
+        return {
+            devices: Object.values(devices).map((d) => ({ ...snapshot.devices.find((s) => s.id === d.id), url: deviceUrl(origin, this.name, d.key) })),
+            entities: Object.values(entities),
+            values: snapshot.values
+        };
+    }
+
+    async iotAddDevice(origin, name) {
+        const config = await this.iotConfig();
+        const device = { id: crypto.randomUUID().slice(0, 8), name, family: 'shelly', key: newDeviceKey() };
+        config.devices[device.id] = device;
+        await this.ctx.storage.put(IOT_KEY, config);
+        await this.broadcastIot();
+        return { id: device.id, name, family: device.family, online: false, url: deviceUrl(origin, this.name, device.key) };
+    }
+
+    // { name } and/or { key: true } = new key (the old URL stops working, its connection is closed)
+    async iotUpdateDevice(origin, id, fields) {
+        const config = await this.iotConfig();
+        const device = config.devices[id];
+        if (!device) return null;
+        if (fields.name) device.name = fields.name;
+        if (fields.key) {
+            device.key = newDeviceKey();
+            this.deviceConnections(id).forEach((c) => c.close(DEVICE_UNKNOWN, 'Key changed'));
+        }
+        await this.ctx.storage.put(IOT_KEY, config);
+        await this.broadcastIot();
+        return (await this.iotDevices(origin)).devices.find((d) => d.id === id);
+    }
+
+    async iotRemoveDevice(id) {
+        const config = await this.iotConfig();
+        if (!config.devices[id]) return false;
+        this.deviceConnections(id).forEach((c) => c.close(DEVICE_UNKNOWN, 'Device removed'));
+        delete config.devices[id];
+        const values = (await this.ctx.storage.get(IOT_VALUES_KEY)) ?? {};
+        for (const entity of Object.values(config.entities)) {
+            if (entity.device === id) { delete config.entities[entity.id]; delete values[entity.id]; }
+        }
+        await this.ctx.storage.put({ [IOT_KEY]: config, [IOT_VALUES_KEY]: values });
+        await this.broadcastIot();
+        return true;
+    }
+
+    // { name?, guests? }
+    async iotUpdateEntity(id, fields) {
+        const config = await this.iotConfig();
+        const entity = config.entities[id];
+        if (!entity) return null;
+        if (typeof fields.name === 'string') entity.name = fields.name.trim().slice(0, MAX_NAME_LENGTH) || null;
+        if (typeof fields.guests === 'boolean') entity.guests = fields.guests;
+        await this.ctx.storage.put(IOT_KEY, config);
+        await this.broadcastIot();
+        return entity;
     }
 
     // VOICE CHAT signaling (client: src/sync/voice.js): WebRTC offers / answers / ICE candidates are relayed
     // to the other clients of the room, each message says who it is for ({ to } = awareness client id).
     // ponytail: broadcast and filtered by the clients (a few small messages per peer); route per connection
     // (y-partyserver's awareness ids per connection) if rooms get crowded.
+    // Only voice messages are relayed: a client must not fake the IoT state ({ iot }) for the others.
     onCustomMessage(connection, message) {
-        if (refused.has(connection) || message.length > 20000) return;
+        if (isRefused(connection) || message.length > 20000 || !message.startsWith('{"voice"')) return;
         this.broadcastCustomMessage(message, connection);
     }
 
@@ -173,7 +367,7 @@ export class Room extends YServer {
     // (in-memory document, pending saves); once evicted, the empty storage means "not found".
     async destroy() {
         this.deleted = true;
-        for (const connection of this.getConnections()) connection.close(ROOM_NOT_FOUND, 'Room deleted');
+        for (const connection of [...this.getConnections(), ...super.getConnections('device')]) connection.close(ROOM_NOT_FOUND, 'Room deleted');
         await this.ctx.storage.deleteAll();
     }
 }
@@ -309,11 +503,62 @@ async function handleTurn(request, env) {
     return json({ iceServers, ttl: TURN_TTL_S });
 }
 
+/*
+* IoT (docs/plans/2026-11-27-feat-iot-devices-plan.md):
+*   POST   /api/rooms/:id/iot/:entity     { on } -> 202, the device answers over the room's WebSocket.
+*                                         Anyone with the link if the entity allows guests, else owner only.
+*   GET    /api/rooms/:id/devices         owner: { devices: [{ id, name, family, online, url }], entities, values }
+*   POST   /api/rooms/:id/devices         owner, { name? } -> new device with its URL (to paste in the device)
+*   PATCH  /api/rooms/:id/devices/:dev    owner, { name?, key: true? } (new key: the old URL stops working)
+*   DELETE /api/rooms/:id/devices/:dev    owner
+*   PATCH  /api/rooms/:id/entities/:ent   owner, { name?, guests? }
+*/
+async function handleIot(request, env) {
+    const url = new URL(request.url);
+    const match = url.pathname.match(/^\/api\/rooms\/([\w-]+)\/(iot|devices|entities)(?:\/([^/]+))?\/?$/);
+    if (!match) return null;
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    const [, roomId, kind, rawId] = match;
+    const id = rawId && decodeURIComponent(rawId);
+    if (!(await registry(env).get(roomId))) return error('Room not found', 404);
+    const target = await room(env, roomId);
+    const owner = isOwner(request, env);
+    const body = ['POST', 'PATCH'].includes(request.method) ? await request.json().catch(() => ({})) : {};
+
+    if (kind === 'iot') {
+        if (request.method !== 'POST' || !id) return error('Method not allowed', 405);
+        const result = await target.iotCommand(id, body, owner);
+        return result.error ? error(result.error, result.status) : new Response(null, { status: result.status, headers: CORS });
+    }
+    if (!owner) return error('Unauthorized', 401);
+    if (kind === 'devices') {
+        if (!id && request.method === 'GET') return json(await target.iotDevices(url.origin));
+        if (!id && request.method === 'POST') {
+            const name = typeof body.name === 'string' && body.name.trim() ? body.name.trim().slice(0, MAX_NAME_LENGTH) : 'Shelly';
+            return json(await target.iotAddDevice(url.origin, name), 201);
+        }
+        if (id && request.method === 'PATCH') {
+            const name = typeof body.name === 'string' ? body.name.trim().slice(0, MAX_NAME_LENGTH) : '';
+            const device = await target.iotUpdateDevice(url.origin, id, { name, key: body.key === true });
+            return device ? json(device) : error('Device not found', 404);
+        }
+        if (id && request.method === 'DELETE') {
+            return (await target.iotRemoveDevice(id)) ? new Response(null, { status: 204, headers: CORS }) : error('Device not found', 404);
+        }
+    }
+    if (kind === 'entities' && id && request.method === 'PATCH') {
+        const entity = await target.iotUpdateEntity(id, body);
+        return entity ? json(entity) : error('Entity not found', 404);
+    }
+    return error('Method not allowed', 405);
+}
+
 export default {
     // /api/rooms -> owner API; /api/turn -> voice chat relay credentials; /api/materials, /files/materials ->
     // material library (materials.js); /parties/:party/:room -> the matching room; anything else is not served
     async fetch(request, env) {
-        return (await handleApi(request, env))
+        return (await handleIot(request, env))
+            ?? (await handleApi(request, env))
             ?? (await handleTurn(request, env))
             ?? (await handleMaterials(request, env, { cors: CORS, isOwner: (r) => isOwner(r, env) }))
             ?? (await handleModels(request, env, { cors: CORS, isOwner: (r) => isOwner(r, env) }))

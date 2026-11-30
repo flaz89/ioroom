@@ -4,13 +4,14 @@ import { svg } from "../../utils/svg-logos";
 import { useStore } from "../../store/appStore";
 import SharePanel from "./share-panel/SharePanel";
 import RoomsPanel from "./rooms-panel/RoomsPanel";
+import DevicesPanel from "./devices-panel/DevicesPanel";
 import RenderPanel from "./render-panel/RenderPanel";
 import SunPanel from "./sun-panel/SunPanel";
 import MaterialsPanel from "./materials-panel/MaterialsPanel";
 import BillPanel from "./bill-panel/BillPanel";
 import RoomUsers from "./room-users/RoomUsers";
 import SnapControl from "./snap-control/SnapControl";
-import { SYNC_HOST, isAdmin } from "../../sync/roomSync";
+import { SYNC_HOST, isAdmin, getRoomId } from "../../sync/roomSync";
 import UnderlayPanel from "../builder/UnderlayPanel";
 import { activeLevel } from "../../plan/planModel";
 
@@ -71,7 +72,7 @@ export default function LeftToolBar() {
     // Collapsing the group unmounts its buttons: a panel opened from it (environments, share) is closed too,
     // otherwise openPanel would keep pointing at a panel that is no longer rendered
     const toggleSettings = () => {
-        if (isSettingsOpen && (openPanel === 'rooms' || openPanel === 'share' || openPanel === 'render')) closePanel();
+        if (isSettingsOpen && (openPanel === 'rooms' || openPanel === 'share' || openPanel === 'render' || openPanel === 'devices')) closePanel();
         setSettingsOpen(!isSettingsOpen);
     };
 
@@ -172,6 +173,8 @@ export default function LeftToolBar() {
                             {/* shared rooms and sharing: owner only for now (guests must not spread new rooms) */}
                             {SYNC_HOST && isAdmin && <RoomsPanel />}
                             {SYNC_HOST && isAdmin && <SharePanel />}
+                            {/* real IoT devices: they live in a shared room's hub */}
+                            {SYNC_HOST && isAdmin && getRoomId() && <DevicesPanel />}
                         </>
                     )}
                     <CircleButton svg={settingsMenu} onClick={toggleSettings} isActive={isSettingsOpen} title={"Settings"}/>

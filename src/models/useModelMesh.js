@@ -113,6 +113,53 @@ export function useModelMesh(model, variantId, mirrored = false) {
     };
 }
 
+// LIGHTS (virtual wiring, wiring/lines.js): look of a light that is on
+const GLOW_COLOR = '#ffe3b0';
+const GLOW_INTENSITY = 2; // to tune with the exposure (desktop SSGI and XR)
+const glowing = new WeakMap(); // materials -> Map(glow material name -> materials)
+// `materials` with the GLB material named `glow` lit (uniform warm emissive), cached; null glow = unchanged
+export function glowingMaterials(materials, glow) {
+    if (!glow) return materials;
+    if (!glowing.has(materials)) glowing.set(materials, new Map());
+    const byName = glowing.get(materials);
+    if (!byName.has(glow)) {
+        byName.set(glow, materials.map((material) => {
+            if (material.name !== glow || material.emissive == null) return material;
+            const copy = material.clone();
+            copy.emissive.set(GLOW_COLOR);
+            copy.emissiveIntensity = GLOW_INTENSITY;
+            return copy;
+        }));
+    }
+    return byName.get(glow);
+}
+
+const glowPoints = new WeakMap(); // geometry -> Map(glow name -> [x, y, z])
+// Where the light of a light comes from, in the mesh's space: center of the glowing material's triangles,
+// else near the top of the piece (a light without a glowing material)
+export function glowPoint(geometry, materials, glow) {
+    if (!glowPoints.has(geometry)) glowPoints.set(geometry, new Map());
+    const byName = glowPoints.get(geometry);
+    if (!byName.has(glow)) {
+        const box = new THREE.Box3();
+        const position = geometry.attributes.position;
+        const index = geometry.index;
+        const point = new THREE.Vector3();
+        for (const group of geometry.groups) {
+            if (!glow || materials[group.materialIndex]?.name !== glow) continue;
+            const end = Math.min(group.start + group.count, index ? index.count : position.count);
+            for (let i = group.start; i < end; i++) box.expandByPoint(point.fromBufferAttribute(position, index ? index.getX(i) : i));
+        }
+        if (box.isEmpty()) {
+            if (!geometry.boundingBox) geometry.computeBoundingBox();
+            box.copy(geometry.boundingBox);
+            box.min.y = box.max.y * 0.85;
+        }
+        byName.set(glow, box.getCenter(new THREE.Vector3()).toArray());
+    }
+    return byName.get(glow);
+}
+
 const tinted = new WeakMap(); // materials -> Map("color:intensity" -> copies)
 /*
 * Copies of `materials` with an emissive tint (hover), cached: the shared materials are never touched.

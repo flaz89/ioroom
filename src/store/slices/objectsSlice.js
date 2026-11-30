@@ -1,4 +1,5 @@
 import { withVariantPrice } from '../../models/variants';
+import { DEFAULT_PLATE, keyWiringId, plateFits } from '../../models/plate';
 
 export const objectsList = [
   { type: 'box', name: 'Cube', geometryType: 'boxGeometry', defaultScale: [1, 1, 1], color: '#ffffff' },
@@ -13,7 +14,7 @@ export const objectsList = [
 export const SHAPE_LIFT = 0.5; // basic shapes are centered: their center goes this high above the floor
 
 
-export const createObjectsSlice = (set) => ({
+export const createObjectsSlice = (set, get) => ({
     objects: {
         instances: [],
         selectedId: null,
@@ -86,6 +87,27 @@ export const createObjectsSlice = (set) => ({
                 selectedId: newObject.id
             },
             priceSnapshots: withVariantPrice(state.priceSnapshots, model, variantId)
+        }));
+    },
+
+    // ADD WALL PLATE ---------------- procedural switch plate (models/plate.js), selected; position = center of its base
+    addPlate: (position = [0, 0, 0]) => {
+        const newObject = { id: crypto.randomUUID(), type: 'plate', ...DEFAULT_PLATE, position, rotation: [0, 0, 0], scale: [1, 1, 1] };
+        set((state) => ({
+            objects: { ...state.objects, instances: [...state.objects.instances, newObject], selectedId: newObject.id }
+        }));
+    },
+
+    // WALL PLATE commands / sockets / finish (product card). Only plates that fit; keys removed leave their lines
+    setPlate: (id, changes) => {
+        const object = get().objects.instances.find((obj) => obj.id === id);
+        if (object?.type !== 'plate') return;
+        const next = { ...object, ...changes };
+        if (!plateFits(next.commands, next.sockets)) return;
+        const gone = Array.from({ length: Math.max(0, object.commands - next.commands) }, (_, i) => keyWiringId(id, next.commands + i));
+        if (gone.length > 0) get().forgetWiring(gone);
+        set((state) => ({
+            objects: { ...state.objects, instances: state.objects.instances.map((obj) => (obj.id === id ? next : obj)) }
         }));
     },
 
@@ -188,8 +210,9 @@ export const createObjectsSlice = (set) => ({
     },
 
     // REMOVE --------------------------- delete object with specific id from main array,
-    // together with the post-it notes stuck on it (store/slices/notesSlice.js)
+    // together with the post-it notes stuck on it (store/slices/notesSlice.js) and its wiring (wiringSlice.js)
     removeObject: (id) => {
+        get().forgetWiring([id]);
         set((state) => ({
             objects: {
                 ...state.objects,

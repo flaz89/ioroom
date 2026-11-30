@@ -24,7 +24,8 @@ export const createModelLibrarySlice = (set, get) => ({
         set({ modelDrag: null });
         if (drag?.point == null) return;
         const [x, y, z] = drag.point;
-        if (drag.type != null) get().addObject(drag.type, [x, y + SHAPE_LIFT, z]);
+        if (drag.type === 'plate') get().addPlate(drag.point);
+        else if (drag.type != null) get().addObject(drag.type, [x, y + SHAPE_LIFT, z]);
         else get().addModel(drag.model, drag.variantId, drag.point);
         get().closePanel();
     },
