@@ -16,7 +16,8 @@ import { isFixedPiece, useModel } from "../../../models/catalog";
 import { roleOf } from "../../../models/grouping";
 import { keyAt, keyWiringId, plateLayout, plateMaterials } from "../../../models/plate";
 import SwitchBulbs from "./SwitchBulbs";
-import { ledLightPoint, ledMaterials } from "../../../models/ledStrip";
+import { LED_AREA_INTENSITY, kelvinColor, ledLightArea, ledMaterials } from "../../../models/ledStrip";
+import "./areaLights"; // LTC tables of the LED strips' area lights
 import { proceduralGeometry } from "../../../models/procedural";
 import { glowingMaterials, glowPoint, tintedMaterials, useModelMesh } from "../../../models/useModelMesh";
 import { isOn as isLightOn, lineOf } from "../../../wiring/lines";
@@ -613,7 +614,7 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
     // furniture: shared geometry / materials as props, never disposed by React (tinted copies while hovered);
     // raycasts walk the geometry's BVH (loadModel.js; the placeholder box has none: plain three.js raycast)
     const bodyMaterials = isModel && isOn ? glowingMaterials(modelMesh.materials, model.glow) : modelMesh.materials;
-    const procMats = isPlate ? plateMaterials(data.finish) : isLed ? ledMaterials(isOn) : null;
+    const procMats = isPlate ? plateMaterials(data.finish) : isLed ? ledMaterials(isOn, data.kelvin) : null;
     const modelProps = procGeo ? {
         geometry: procGeo,
         material: showHover ? tintedMaterials(procMats, hoverColor, HOVER_TINT) : procMats,
@@ -664,11 +665,11 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
                     />}
                     {outline && <SelectionOutline key={`${outline.key}${(procGeo ?? modelMesh.geometry).uuid}`} color={outline.color} thickness={outline.thickness} />}
                     {/* always mounted, 0 when off: adding / removing a light recompiles every material */}
-                    {/* LED strip: one source in front of the middle, stronger with the length (ponytail: a long
-                        strip is not a point; RectAreaLight or a few sources along it if it shows) */}
+                    {/* LED strip: an AREA light as long as the strip on its diffuser, shining into the room (+Z);
+                        same luminance at any length, so a longer strip lights more. No shadows (area lights
+                        have none in three) */}
                     {isLightSource && isLed && (
-                        <pointLight position={ledLightPoint} color={LIGHT_COLOR} distance={LIGHT_DISTANCE} decay={2}
-                            intensity={isOn ? LIGHT_INTENSITY * Math.min(2, Math.max(0.5, data.length)) : 0} />
+                        <rectAreaLight {...ledLightArea(data.length)} color={kelvinColor(data.kelvin)} intensity={isOn ? LED_AREA_INTENSITY : 0} />
                     )}
                     {isLightSource && isModel && modelMesh.loaded && (
                         <pointLight position={glowPoint(modelMesh.geometry, modelMesh.materials, model.glow)}

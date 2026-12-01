@@ -127,6 +127,16 @@ export const createObjectsSlice = (set, get) => ({
         }));
     },
 
+    // LED STRIP color temperature in kelvin (product card)
+    setLedKelvin: (id, kelvin) => {
+        set((state) => ({
+            objects: {
+                ...state.objects,
+                instances: state.objects.instances.map((obj) => (obj.id === id && obj.type === 'led' ? { ...obj, kelvin } : obj))
+            }
+        }));
+    },
+
     // CHANGE VARIANT ----------------- of a furniture piece (product card, ui/object-card/); freezes its price
     setObjectVariant: (id, variantId) => {
         set((state) => {

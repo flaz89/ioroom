@@ -1,6 +1,6 @@
 // node src/models/ledStrip.check.mjs
 import assert from 'node:assert/strict';
-import { LED_DEPTH, LED_HEIGHT, ledGeometry, ledLength } from './ledStrip.js';
+import { LED_DEPTH, LED_HEIGHT, kelvinColor, ledGeometry, ledLength } from './ledStrip.js';
 
 // typed lengths: clamped, mm precision, nonsense refused
 assert.equal(ledLength(1.2345), 1.235);
@@ -19,5 +19,15 @@ assert.ok(Math.abs(max.z - min.z - LED_DEPTH) < 1e-6 && Math.abs(max.z + min.z) 
 assert.equal(geometry.groups.length, 2);
 assert.equal(ledGeometry(2.4), geometry); // shared
 assert.equal(ledGeometry('x'), ledGeometry(1)); // unknown length = default
+
+// color temperature: warm = orange, daylight = almost white, never out of range
+assert.equal(kelvinColor(1000).slice(0, 3), '#ff');
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const [, g27, b27] = rgb(kelvinColor(2700));
+const [, g65, b65] = rgb(kelvinColor(6500));
+assert.ok(b27 < 120 && g27 < 190, kelvinColor(2700));      // warm white: little blue
+assert.ok(g65 > 240 && b65 > 240, kelvinColor(6500));      // daylight: almost white
+assert.ok(rgb(kelvinColor(4000))[2] > b27 && rgb(kelvinColor(4000))[2] < b65); // in between
+assert.match(kelvinColor(), /^#[0-9a-f]{6}$/);
 
 console.log('ledStrip ok');

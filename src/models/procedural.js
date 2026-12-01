@@ -1,5 +1,5 @@
 import { DEFAULT_PLATE, plateGeometry } from './plate';
-import { LED_LENGTH, ledGeometry } from './ledStrip';
+import { DEFAULT_KELVIN, LED_LENGTH, ledGeometry } from './ledStrip';
 
 /*
 * Built-in PROCEDURAL pieces (models/grouping.js BUILT_INS): instance fields of a new one, and its geometry
@@ -7,7 +7,7 @@ import { LED_LENGTH, ledGeometry } from './ledStrip';
 */
 export const PROCEDURAL_DEFAULTS = {
     plate: DEFAULT_PLATE,
-    led: { length: LED_LENGTH.default }
+    led: { length: LED_LENGTH.default, kelvin: DEFAULT_KELVIN }
 };
 
 export function proceduralGeometry(data) {
