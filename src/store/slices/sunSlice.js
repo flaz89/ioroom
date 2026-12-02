@@ -1,4 +1,4 @@
-import { DEFAULT_CITY_ID, dayOfYear } from '../../components/scene/sun/sun';
+import { DEFAULT_CITY_ID, findCity, nowIn } from '../../components/scene/sun/sun';
 
 /*
 * Sun settings of the environment, read by the sun light (components/light/Light.jsx) and edited in the
@@ -6,13 +6,13 @@ import { DEFAULT_CITY_ID, dayOfYear } from '../../components/scene/sun/sun';
 *   cityId   - location from CITIES (components/scene/sun/sun.js)
 *   day      - day of the year, 1..365 (the year is the current one: it only matters for DST)
 *   minutes  - local clock time of the city, minutes after midnight (0..1439)
+*   day and minutes start at the city's current date and time on every page load (see sunSync.js)
 *   northDeg - where geographic north points, degrees clockwise from the room's back wall direction (-Z)
 */
 export const createSunSlice = (set) => ({
     sun: {
         cityId: DEFAULT_CITY_ID,
-        day: dayOfYear(new Date()),
-        minutes: 15 * 60,
+        ...nowIn(findCity(DEFAULT_CITY_ID).timeZone),
         northDeg: 0
     },
 

@@ -4,7 +4,11 @@ import { useThree } from '@react-three/fiber';
 import { dropPoint } from '../../../../models/spawnPoint';
 import { useXR } from '@react-three/xr';
 import { aoAtlas } from './aoAtlas';
-import { bakeRoomAo } from './aoBaker';
+import { bakeRoomAo, bakeRoomLed } from './aoBaker';
+import { ledAtlasSize, ledEmitter, ledProbeGrid } from './bakeLed';
+import { setLedVolumeOn } from './ledVolume';
+import { addLedBakes, hasLedBake, ledShownFor, onLedShown, setLedLevel, setLedStrips } from './ledLight';
+import { isOn } from '../../../../wiring/lines';
 import { isRoomAoFor, setRoomAo, showRoomAoCeilings } from './roomAo';
 import { setCursorHover } from '../../sceneCursor';
 import SurfaceMesh from './SurfaceMesh';
@@ -80,6 +84,14 @@ function onDragDrop(event) {
 */
 const NO_WALLS = []; // stable empty selection outside the builder
 const BAKE_DELAY = 400; // ms of a still plan before the AO bake starts
+
+// a number per plan level object (a new object at every edit): part of the LED bake's key
+const levelSerials = new WeakMap();
+let lastSerial = 0;
+function levelSerial(level) {
+    if (!levelSerials.has(level)) levelSerials.set(level, ++lastSerial);
+    return levelSerials.get(level);
+}
 const onBuilderPress = recordPress;
 function onBuilderClick(event) {
     const state = useStore.getState();
@@ -160,6 +172,43 @@ export default function Room() {
     }, [atlas, level, plainFaces, ceilingIds]);
     const hasAo = wantsAo && (bakedAtlas === atlas || isRoomAoFor(level));
     useEffect(() => { showRoomAoCeilings(showCeilings); }, [showCeilings]);
+
+    // LED STRIPS' BAKED LIGHT (bakeLed.js, ledLight.js): what lights the room from the strips in XR, where their area
+    // lights are too heavy for the Quest (LedAreaLights.jsx). Every strip is baked on its own, like the AO (same
+    // workers, BAKE_DELAY after the plan or its placement stop changing), always, so XR finds it ready; a strip's key
+    // = plan level + placement (a plan edit re-bakes them all, moving one strip re-bakes that one). Kelvin and on /
+    // off only recomposite (ledCompositeWorker.js). In XR the materials keep the led variant while new strips bake
+    // (a variant switch would recompile them), as long as the light map is of this plan level (else its atlas differs).
+    const ledStrips = useStore((state) => state.objects.instances.filter((object) => object.type === 'led')
+        .map((object) => [JSON.stringify([object.position, object.rotation, object.length]), object.kelvin ?? '',
+            isOn(state.lines, state.lightsOn, state.iot, object.id) ? 1 : 0].join('\t')).join('\n'));
+    const levelKey = levelSerial(level);
+    const ledSize = ledAtlasSize(atlas.size);
+    // the furniture's probe grid (ledVolume.js) over the room's faces
+    const ledGrid = useMemo(() => ledProbeGrid(atlas.geometries.map((geometry) => ({ position: geometry.attributes.position.array }))), [atlas]);
+    const strips = useMemo(() => (ledStrips === '' ? [] : ledStrips.split('\n').map((line) => {
+        const [placement, kelvin, on] = line.split('\t');
+        return { placement, key: `${levelKey}|${placement}`, kelvin: Number(kelvin) || undefined, on: on === '1' };
+    })), [ledStrips, levelKey]);
+    useEffect(() => { setLedLevel(levelKey, ledSize, ledGrid); }, [levelKey, ledSize, ledGrid]);
+    useEffect(() => { setLedStrips(strips); }, [strips]);
+    const [, setLedShown] = useState(0);
+    useEffect(() => onLedShown(() => setLedShown((count) => count + 1)), []);
+    const missingKey = [...new Set(strips.filter((strip) => !hasLedBake(strip.key)).map((strip) => strip.placement))].join('\n');
+    useEffect(() => {
+        if (missingKey === '') return;
+        const placements = missingKey.split('\n');
+        const emitters = placements.map((placement) => {
+            const [position, rotation, length] = JSON.parse(placement);
+            return ledEmitter({ position, rotation, length });
+        });
+        const timer = setTimeout(() => bakeRoomLed(atlas, ledSize, ledGrid, emitters, `${levelKey}|${missingKey}`).then((layers) => {
+            if (layers != null) addLedBakes(levelKey, layers.map((layer, i) => ({ ...layer, key: `${levelKey}|${placements[i]}` })));
+        }), BAKE_DELAY);
+        return () => clearTimeout(timer);
+    }, [atlas, ledSize, ledGrid, levelKey, missingKey]);
+    const hasLed = isXR && strips.length > 0 && ledShownFor(levelKey);
+    useEffect(() => { setLedVolumeOn(hasLed); }, [hasLed]);
     const faces = useMemo(() => {
         const hidden = new Set([
             ...(showUnderlay && level.underlay.kind !== 'dxf' ? level.floors.map((floor) => floor.id) : []),
@@ -235,6 +284,7 @@ export default function Room() {
                     userData={batch.userData}
                     spherecast={batch.spherecast}
                     ao={hasAo}
+                    led={hasLed}
                     castShadow={batch.castShadow}
                     receiveShadow
                 />

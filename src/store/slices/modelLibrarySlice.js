@@ -25,7 +25,7 @@ export const createModelLibrarySlice = (set, get) => ({
         set({ modelDrag: null });
         if (drag?.point == null) return;
         const [x, y, z] = drag.point;
-        if (PROCEDURAL_DEFAULTS[drag.type]) get().addBuiltIn(drag.type, drag.point);
+        if (PROCEDURAL_DEFAULTS[drag.type]) get().addBuiltIn(drag.type, drag.point, drag.yaw);
         else if (drag.type != null) get().addObject(drag.type, [x, y + SHAPE_LIFT, z]);
         else get().addModel(drag.model, drag.variantId, drag.point);
         get().closePanel();

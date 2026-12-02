@@ -9,6 +9,17 @@ import { getPointerRay } from './pointerRay.js';
 export const yawOf = (target) => 2 * Math.atan2(target.quaternion.y, target.quaternion.w);
 
 /*
+* Turns the target to heading `yaw` KEEPING ITS TILT (the rest of its rotation once the heading is taken out):
+* a LED strip turned to face down under a cabinet stays so; an upright object stays upright. Every drag write
+* of the heading goes through here (a plain yaw quaternion snapped tilted pieces back upright, 02/12).
+*/
+const _tilt = new Quaternion();
+export function setYaw(target, yaw) {
+    _tilt.setFromAxisAngle(_up, -yawOf(target)).multiply(target.quaternion);
+    target.quaternion.setFromAxisAngle(_up, yaw).multiply(_tilt);
+}
+
+/*
 * Surface-aware ray drag (mouse, controller ray, hand-ray pinch) — "The Sims" style.
 *
 * 1. SUPPORT: at grab time the surface the object rests on is detected (floor, wall, ceiling,
@@ -168,7 +179,7 @@ function localRay(event, parent) {
 */
 function placeOn(target, body, point, normal, yaw) {
     const parent = target.parent;
-    target.quaternion.setFromAxisAngle(_up, yaw);
+    setYaw(target, yaw);
     target.position.copy(point);
     const box = bodyBox(parent, body, target);
     let minProjection = Infinity;
@@ -292,7 +303,7 @@ function snapPose(target, normal, gridStep, yawStep) {
         if (Math.abs(normal.z) < 0.5) target.position.z = Math.round(target.position.z / gridStep) * gridStep;
     }
     if (yawStep > 0 && Math.abs(normal.y) > HORIZONTAL_NORMAL_Y) {
-        target.quaternion.setFromAxisAngle(_up, Math.round(yawOf(target) / yawStep) * yawStep);
+        setYaw(target, Math.round(yawOf(target) / yawStep) * yawStep);
     }
 }
 
@@ -525,7 +536,7 @@ export function updateSurfaceDrag(drag, event, target, body = target, now = even
                 _delta.multiplyQuaternions(event.pointerQuaternion, drag.twistReference);
                 yaw -= TWIST_TO_YAW * twistWithDeadzone(twistAngle(_delta, _direction.copy(_worldRay.direction).normalize()));
             }
-            target.quaternion.setFromAxisAngle(_up, yaw);
+            setYaw(target, yaw);
         }
 
         // DROP off a raised horizontal support onto the surface below

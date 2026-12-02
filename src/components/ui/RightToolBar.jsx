@@ -2,6 +2,7 @@ import './ui.css'
 import CircleButton from './circle-button/CircleButton';
 import { svg } from '../../utils/svg-logos';
 import { useStore } from '../../store/appStore';
+import { selectedGroup } from '../../store/slices/objectsSlice';
 import CatalogMenu from './catalog-menu/CatalogMenu';
 import { enterXR, useXRModeSupported } from '../../xr/xrStore';
 import SnapControl from './snap-control/SnapControl';
@@ -24,7 +25,7 @@ export default function RightToolBar() {
     const setMeasuring = useStore(state => state.setMeasuring);
     const setPlacingNote = useStore(state => state.setPlacingNote);
     const selectedObject = useStore(state => state.objects.selectedId);
-    const removeSelectedObject = useStore(state => state.removeObject);
+    const removeObjects = useStore(state => state.removeObjects);
     const settings = useStore(state => state.settings);
     const toggleGridSnap = useStore(state => state.toggleGridSnap);
     const setGridSnapStep = useStore(state => state.setGridSnapStep);
@@ -94,7 +95,7 @@ export default function RightToolBar() {
                 {isDesigner && <div className='objects-selection'>
                     {/* orange "+" (same orange as the snap step buttons) */}
                     <CircleButton svg={svg.add} onClick={() => togglePanel('objects')} title={"Add"} isActive={objectsMenuOpen} style={objectsMenuOpen ? undefined : { color: '#ff9a1a' }}/>
-                    { selectedObject && <CircleButton svg={svg.trash} style={{background: "linear-gradient(35deg, rgba(255, 0, 0, 1) 0%, rgba(203, 0, 0, 0.56) 60%)"}} onClick={() => { if (!isLockedByOther(selectedObject)) removeSelectedObject(selectedObject); }} title={"Delete selected object"}/> }
+                    { selectedObject && <CircleButton svg={svg.trash} style={{background: "linear-gradient(35deg, rgba(255, 0, 0, 1) 0%, rgba(203, 0, 0, 0.56) 60%)"}} onClick={() => removeObjects(selectedGroup(useStore.getState()).filter((id) => !isLockedByOther(id)))} title={"Delete selected object"}/> }
                     { objectsMenuOpen && (<CatalogMenu onClose={closePanel}/>) }
                 </div>}
                 

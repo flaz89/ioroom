@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { useXR } from '@react-three/xr';
 import { useStore } from '../../../store/appStore';
 import { isOn as isLightOn, lineOf } from '../../../wiring/lines';
 import { setCursorHover } from '../sceneCursor';
@@ -11,12 +13,23 @@ import { setCursorHover } from '../sceneCursor';
 * ONE sprite for all the buttons of a switch (a texture with N bulbs, cached per on/off pattern; the button
 * clicked = event uv.x): constant size on screen (no size attenuation), drawn over everything, just above the
 * switch, never overlapping at any distance; one draw call.
-* ponytail: sprites are not hit by XR rays (no raycaster.camera, like the ruler labels): desktop / touch only;
-* a VR version needs camera-facing meshes.
+* XR: sprites are not hit by XR rays (no raycaster.camera, like the ruler labels), so there the same texture
+* goes on an upright PLANE that turns around the vertical towards the eyes every frame and grows with the distance (XR_SIZE of it, never
+* under XR_MIN_HEIGHT), so the controller / hand ray can press it.
 */
 const SIZE = 0.05;      // height on screen (screen fraction)
 const CELL = 128;       // px per button in the texture
 const GAP = 1.2;        // button pitch, in button sizes
+const XR_SIZE = 0.045;  // XR: button height per meter of distance from the eyes
+const XR_MIN_HEIGHT = 0.05; // XR: never smaller than this (m)
+const XR_LIFT = 0.02;   // XR: gap between the switch top and the buttons (m)
+
+const _eye = new THREE.Vector3();
+const _at = new THREE.Vector3();
+const _parentQuaternion = new THREE.Quaternion();
+const _yaw = new THREE.Quaternion();
+const _up = new THREE.Vector3(0, 1, 0);
+const _scale = new THREE.Vector3();
 
 const textures = new Map(); // on/off pattern ('10') -> CanvasTexture
 function bulbsTexture(pattern) {
@@ -70,6 +83,23 @@ export default function SwitchBulbs({ keys, anchor }) {
     const wired = useStore((state) => keys.filter((id) => lineOf(state.lines, id) != null)
         .map((id) => `${id}:${isLightOn(state.lines, state.lightsOn, state.iot, id) ? 1 : 0}`).join('|'));
     const [hovered, setHovered] = useState(false);
+    const isXR = useXR().mode != null;
+    const planeRef = useRef();
+    // XR: turned towards the eyes around the VERTICAL only (stays upright, never tilts or rolls with the head),
+    // size from the distance (in world meters, whatever the board / object scale)
+    useFrame(({ camera }) => {
+        const plane = planeRef.current;
+        if (plane == null || plane.parent == null) return;
+        camera.getWorldPosition(_eye);
+        plane.parent.localToWorld(_at.fromArray(anchor));
+        _yaw.setFromAxisAngle(_up, Math.atan2(_eye.x - _at.x, _eye.z - _at.z));
+        plane.parent.getWorldQuaternion(_parentQuaternion);
+        plane.quaternion.copy(_parentQuaternion.invert()).multiply(_yaw);
+        plane.parent.getWorldScale(_scale);
+        const height = Math.max(XR_MIN_HEIGHT, _eye.distanceTo(_at) * XR_SIZE);
+        plane.scale.set(height * GAP * plane.userData.count / _scale.x, height / _scale.y, 1);
+        plane.position.fromArray(anchor).setY(anchor[1] + (XR_LIFT + height / 2) / _scale.y);
+    });
     const cursorId = `bulbs:${keys[0]}`;
     useEffect(() => () => setCursorHover(cursorId, false), [cursorId]);
     if (!wired) return null;
@@ -77,16 +107,28 @@ export default function SwitchBulbs({ keys, anchor }) {
     const pattern = shown.map(([, bit]) => bit).join('');
     const width = SIZE * GAP * shown.length;
     const hover = (on) => { setHovered(on); setCursorHover(cursorId, on); };
+    const click = (event) => {
+        event.stopPropagation();
+        const index = Math.min(shown.length - 1, Math.floor((event.uv?.x ?? 0.5) * shown.length));
+        useStore.getState().toggleLightOf(shown[index][0]);
+    };
+    if (isXR) {
+        return (
+            <mesh ref={planeRef} userData={{ count: shown.length }} renderOrder={20} pointerEventsOrder={2}
+                onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
+                onPointerDown={(event) => event.stopPropagation()} onClick={click}>
+                <planeGeometry />
+                <meshBasicMaterial key={pattern} map={bulbsTexture(pattern)} transparent opacity={hovered ? 1 : 0.92}
+                    depthTest={false} depthWrite={false} toneMapped={false} />
+            </mesh>
+        );
+    }
     return (
         <sprite position={anchor} scale={[width, SIZE, 1]} center={[0.5, -0.15]} renderOrder={20}
             raycast={spriteRaycast} pointerEventsOrder={2}
             onPointerEnter={() => hover(true)} onPointerLeave={() => hover(false)}
             onPointerDown={(event) => event.stopPropagation()}
-            onClick={(event) => {
-                event.stopPropagation();
-                const index = Math.min(shown.length - 1, Math.floor((event.uv?.x ?? 0.5) * shown.length));
-                useStore.getState().toggleLightOf(shown[index][0]);
-            }}>
+            onClick={click}>
             {/* keyed: a new material per pattern (a texture swapped on a live material may not show on WebGPU) */}
             <spriteMaterial key={pattern} map={bulbsTexture(pattern)} transparent opacity={hovered ? 1 : 0.92}
                 sizeAttenuation={false} depthTest={false} depthWrite={false} toneMapped={false} />

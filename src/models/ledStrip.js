@@ -14,9 +14,17 @@ export const LED_DEPTH = 0.007;         // profile, out of the wall
 export const LED_LENGTH = { min: 0.1, max: 10, default: 1 };
 const DIFFUSER_INSET = 0.0015;          // aluminium edge around the diffuser
 const DIFFUSER_OUT = 0.0008;            // diffuser above the profile front
-// Color temperatures offered for LED strips (K); old strips without one are DEFAULT_KELVIN
-export const LED_KELVINS = [2700, 3000, 4000, 5000, 6500];
+// Color temperature of LED strips (K, slider in the card); old strips without one are DEFAULT_KELVIN
+export const LED_KELVIN = { min: 1800, max: 10000, step: 100 };
 export const DEFAULT_KELVIN = 3000;
+
+// Kelvin from the slider / data: clamped, on the step (bounds the lit materials cache), null when not a number
+export function ledKelvin(value) {
+    const kelvin = Number(value);
+    if (!Number.isFinite(kelvin)) return null;
+    const { min, max, step } = LED_KELVIN;
+    return Math.min(max, Math.max(min, Math.round(kelvin / step) * step));
+}
 
 // Color of a black body at `kelvin` as '#rrggbb' (Tanner Helland's fit, good from 1000 to 40000 K)
 export function kelvinColor(kelvin = DEFAULT_KELVIN) {
@@ -54,7 +62,7 @@ export function ledGeometry(length) {
 // The strip's AREA light (three RectAreaLight, SingleObject.jsx): the diffuser's size, just in front of it,
 // turned to shine along +Z (a RectAreaLight shines along its own -Z). Luminance: a calibration knob, the same
 // at any length (a 2 m strip gives twice the light of a 1 m one).
-export const LED_AREA_INTENSITY = 500;
+export const LED_AREA_INTENSITY = 200;
 export function ledLightArea(length) {
     const size = ledLength(length) ?? LED_LENGTH.default;
     return {

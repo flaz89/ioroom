@@ -3,6 +3,7 @@ import { MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
 import { useTexture } from '@react-three/drei';
 import { TEXTURE_MAPS, useMaterial } from '../../../../materials/library';
 import { ROOM_AO_INTENSITY, roomAoTexture } from './roomAo';
+import { ledLightTexture } from './ledLight';
 
 const DROP_TINT = '#ff9a1a';    // selection orange: the face a dragged material would land on
 const DROP_TINT_STRENGTH = 0.18;
@@ -21,15 +22,17 @@ const ANISOTROPY = 8;           // floors and walls are mostly seen at grazing a
 * never owns, detaches or disposes it. Built-in MeshStandardMaterial only: WebGPU and WebGL (XR).
 * `ao`: the room's baked AO (roomAo.js) as aoMap, read through uv1: only for room batches whose geometry has uv1
 * (Room.jsx, once a bake matches the plan). It replaces the material's own ORM AO (tile detail, negligible).
+* `led`: the LED strips' baked light (ledLight.js) as lightMap, uv1 too; XR only.
 */
-export default function SurfaceMesh({ materialId, tinted, color, ao = false, ...meshProps }) {
+export default function SurfaceMesh({ materialId, tinted, color, ao = false, led = false, ...meshProps }) {
     const material = useMaterial(materialId);
     // a system finish (paint, fixed: library.js) is plain too, with its own color, roughness and metalness
-    const plain = <mesh {...meshProps} material={material.finish ? finishMaterial(material, tinted, ao) : plainMaterial(color, tinted, ao)} />;
+    const baked = ao || led ? `${ao}|${led}` : false; // variant: room AO and / or LED light
+    const plain = <mesh {...meshProps} material={material.finish ? finishMaterial(material, tinted, baked) : plainMaterial(color, tinted, baked)} />;
     if (material.maps == null) return plain;
     return (
         <Suspense fallback={plain}>
-            <TexturedMesh material={material} tinted={tinted} ao={ao} meshProps={meshProps} />
+            <TexturedMesh material={material} tinted={tinted} ao={baked} meshProps={meshProps} />
         </Suspense>
     );
 }
@@ -49,8 +52,11 @@ const materials = new Map(); // cache key -> MeshStandardMaterial
 const HOVER_TINT_STRENGTH = 0.08; // builder: wall under the mouse (tinted === 'hover'), lighter than a selection
 const tint = (tinted) => (tinted ? { emissive: DROP_TINT, emissiveIntensity: tinted === 'hover' ? HOVER_TINT_STRENGTH : DROP_TINT_STRENGTH } : {});
 
-// the "ao" variant's extra settings (roomAo.js: one shared texture, so one variant per material)
-const bakedAo = (ao) => (ao ? { aoMap: roomAoTexture, aoMapIntensity: ROOM_AO_INTENSITY } : {});
+// the baked variant's extra settings ('<ao>|<led>'; roomAo.js, ledLight.js: shared textures, so one variant per material)
+const bakedAo = (baked) => ({
+    ...(baked && baked.startsWith('true') ? { aoMap: roomAoTexture, aoMapIntensity: ROOM_AO_INTENSITY } : {}),
+    ...(baked && baked.endsWith('true') ? { lightMap: ledLightTexture } : {})
+});
 
 function plainMaterial(color, tinted, ao) {
     const key = `plain|${color}|${tinted}|${ao}`;

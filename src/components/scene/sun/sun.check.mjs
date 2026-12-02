@@ -3,7 +3,7 @@
 * Prints OK, or throws on the first failed assertion.
 */
 import assert from 'node:assert/strict';
-import { sunPosition, localTimeToDate, sunDirection, findCity } from './sun.js';
+import { sunPosition, localTimeToDate, sunDirection, findCity, nowIn } from './sun.js';
 
 const DEG = 180 / Math.PI;
 const near = (actual, expected, tolerance, label) =>
@@ -39,5 +39,9 @@ near(x, 0, 1e-9, 'x'); near(y, 0, 1e-9, 'y'); near(z, 1, 1e-9, 'z');
 near(x, 1, 1e-9, 'east x');
 [, y] = sunDirection(0, Math.PI / 2, 37);
 near(y, 1, 1e-9, 'zenith');
+
+// nowIn: clock of the city, DST and new year included (inverse of localTimeToDate)
+assert.deepEqual(nowIn('Europe/Rome', new Date('2026-12-31T23:30:00Z')), { day: 1, minutes: 30 });
+assert.deepEqual(nowIn('Europe/Rome', localTimeToDate(2026, 200, 615, 'Europe/Rome')), { day: 200, minutes: 615 });
 
 console.log('OK');

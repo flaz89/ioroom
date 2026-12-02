@@ -1,7 +1,7 @@
 import { PivotControls } from "../controls/pivot-controls";
 import SelectionOutline from "../helpers/SelectionOutline";
 import DragFootprint from "../helpers/DragFootprint";
-import { isRayPointer, keepOverSurface, startSurfaceDrag, TWIST_TO_YAW, twistAngle, twistWithDeadzone, updateSurfaceDrag } from "../controls/surfaceDrag";
+import { isRayPointer, keepOverSurface, setYaw, startSurfaceDrag, TWIST_TO_YAW, twistAngle, twistWithDeadzone, updateSurfaceDrag } from "../controls/surfaceDrag";
 import * as THREE from 'three'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -10,14 +10,14 @@ import { useHandle } from "@react-three/handle";
 import { useStore } from "../../../store/appStore";
 import { NotePin } from "../notes/Notes";
 import { meshSpherecast } from "../controls/meshSpherecast";
-import { objectMeshes } from "./objectMeshes";
+import { objectMeshes, objectTargets } from "./objectMeshes";
 import { setCursorGrabbing, setCursorHover } from "../sceneCursor";
 import { isFixedPiece, useModel } from "../../../models/catalog";
 import { roleOf } from "../../../models/grouping";
 import { keyAt, keyWiringId, plateLayout, plateMaterials } from "../../../models/plate";
 import SwitchBulbs from "./SwitchBulbs";
-import { LED_AREA_INTENSITY, kelvinColor, ledLightArea, ledMaterials } from "../../../models/ledStrip";
-import "./areaLights"; // LTC tables of the LED strips' area lights
+import ObjectGhost from "./ObjectGhost";
+import { ledMaterials } from "../../../models/ledStrip";
 import { proceduralGeometry } from "../../../models/procedural";
 import { glowingMaterials, glowPoint, tintedMaterials, useModelMesh } from "../../../models/useModelMesh";
 import { isOn as isLightOn, lineOf } from "../../../wiring/lines";
@@ -121,8 +121,8 @@ const MAX_LIGHT_SOURCES = 8;
 function isLightSourceOf(state, id) {
     let count = 0;
     for (const object of state.objects.instances) {
-        const isLight = object.type === 'led'
-            || (object.type === 'model' && state.libraryModels.some((model) => model.id === object.modelId && roleOf(model) === 'light'));
+        // lamps from the catalog; LED strips have their own pool of area lights (LedAreaLights.jsx)
+        const isLight = object.type === 'model' && state.libraryModels.some((model) => model.id === object.modelId && roleOf(model) === 'light');
         if (!isLight) continue;
         if (object.id === id) return true;
         if (++count >= MAX_LIGHT_SOURCES) return false;
@@ -221,7 +221,9 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
     const selectedId = useStore((state) => state.objects.selectedId);
     const updateObject = useStore((state) => state.updateObject);
     const setGrabbedObject = useStore((state) => state.setGrabbedObject);
-    const isSelected = data.id === selectedId;
+    // Shift+click multi-selection: outlined, moved by the group gizmo (GroupGizmo.jsx), never by its own
+    const inGroup = useStore((state) => state.objects.multi.includes(data.id));
+    const isSelected = data.id === selectedId || inGroup;
     const isDeleteArmed = useStore((state) => state.objects.deleteArmed);
     // Shared rooms: color of the other device holding this object (locked here), null when free
     const lockColor = useObjectLock(data.id);
@@ -317,7 +319,8 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
             return;
         }
         if (press?.toggled) return; // a switch turned its line on / off (release, below)
-        selectObject(data.id);
+        if (event.shiftKey && state.workspace === 'designer') state.toggleSelection(data.id);
+        else selectObject(data.id);
     };
 
     // The camera controls (CameraControls) listen to raw DOM events and would start orbiting on the same press that
@@ -430,7 +433,8 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
         // post-it placing mode (scene/notes/Notes.jsx): the press sticks a note, it never grabs
         // builder / tour modes (workspaceSlice.js): furniture is locked (only the designer moves it)
         // fixed pieces in first-person XR: refused (selection still works: handleClick)
-        filter: () => !useStore.getState().notes.placing && !useStore.getState().measures.active && !useStore.getState().linkingSwitch
+        // Shift: the press is a multi-selection click (handleClick), never a grab
+        filter: (event) => !event.shiftKey && !useStore.getState().notes.placing && !useStore.getState().measures.active && !useStore.getState().linkingSwitch
             && useStore.getState().workspace === 'designer' && !refuseFixedGrab(),
         translate: true,
         rotate: HANDLE_ROTATE[pointerRotation],
@@ -485,7 +489,7 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
                 // tabletop: the wrist twist turns the piece (pointer quaternion of the last move event)
                 const pointerQuaternion = (state.event ?? lastEventRef.current)?.pointerQuaternion;
                 if (nearGrabRef.current && pointerQuaternion) {
-                    target.quaternion.setFromAxisAngle(_up, nearGrabYaw(nearGrabRef.current, pointerQuaternion));
+                    setYaw(target, nearGrabYaw(nearGrabRef.current, pointerQuaternion));
                 }
                 // room bounds (ray drags do it inside)
                 keepOverSurface(target, meshRef.current, _previous);
@@ -500,8 +504,13 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
     // ruler measures anchored on this object follow its live mesh (objectMeshes.js)
     useEffect(() => {
         const mesh = meshRef.current;
+        const target = targetRef.current;
         objectMeshes.set(data.id, mesh);
-        return () => { if (objectMeshes.get(data.id) === mesh) objectMeshes.delete(data.id); };
+        objectTargets.set(data.id, target);
+        return () => {
+            if (objectMeshes.get(data.id) === mesh) objectMeshes.delete(data.id);
+            if (objectTargets.get(data.id) === target) objectTargets.delete(data.id);
+        };
     }, [data.id]);
 
     /*
@@ -546,8 +555,11 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
 
     // GIZMO drag start: footprint on, remember the snap step and the start pose (to snap only moved axes)
     const gizmoDragRef = useRef(null); // { gridStep, yawStep, start: Matrix4 } while the gizmo is dragged
-    const handlePivotDragStart = () => {
+    // Alt + gizmo drag: a copy stays where the object was (hologram meanwhile, added on release: one undo step)
+    const [isCopying, setIsCopying] = useState(false);
+    const handlePivotDragStart = ({ altKey }) => {
         const target = targetRef.current;
+        setIsCopying(altKey === true);
         gizmoDragRef.current = {
             ...currentSnapSteps(),
             start: new THREE.Matrix4().compose(target.position, target.quaternion, target.scale)
@@ -589,6 +601,8 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
         gizmoDragRef.current = null;
         setIsGizmoDragging(false);
         releaseObject(data.id);
+        if (isCopying) useStore.getState().duplicateObjects([data.id]); // data = the pose before the drag
+        setIsCopying(false);
         const target = targetRef.current;
         const pivot = pivotRef.current;
         if (!target || !pivot) return;
@@ -637,7 +651,7 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
             <PivotControls
                 ref={pivotRef}
                 matrix={pivotMatrix}
-                enabled={showPivot && isSelected && !isGrabbing && lockColor == null}
+                enabled={showPivot && data.id === selectedId && !inGroup && !isGrabbing && lockColor == null}
                 depthTest={false}
                 scale={GIZMO_SCALE}
                 disableScaling={isModel || procGeo != null}
@@ -665,12 +679,7 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
                     />}
                     {outline && <SelectionOutline key={`${outline.key}${(procGeo ?? modelMesh.geometry).uuid}`} color={outline.color} thickness={outline.thickness} />}
                     {/* always mounted, 0 when off: adding / removing a light recompiles every material */}
-                    {/* LED strip: an AREA light as long as the strip on its diffuser, shining into the room (+Z);
-                        same luminance at any length, so a longer strip lights more. No shadows (area lights
-                        have none in three) */}
-                    {isLightSource && isLed && (
-                        <rectAreaLight {...ledLightArea(data.length)} color={kelvinColor(data.kelvin)} intensity={isOn ? LED_AREA_INTENSITY : 0} />
-                    )}
+                    {/* LED strip light: a pooled area light (LedAreaLights.jsx), not mounted here */}
                     {isLightSource && isModel && modelMesh.loaded && (
                         <pointLight position={glowPoint(modelMesh.geometry, modelMesh.materials, model.glow)}
                             color={LIGHT_COLOR} intensity={isOn ? LIGHT_INTENSITY : 0} distance={LIGHT_DISTANCE} decay={2} />
@@ -685,6 +694,7 @@ export default function SingleObject({ data, notes, showPivot, pointerRotation, 
                 {bulbs && <SwitchBulbs keys={bulbs.keys} anchor={bulbs.anchor} />}
             </PivotControls>
         </group>
+        {isCopying && <ObjectGhost data={data} />}
         {/* where the object is / will land while it is moved (sibling: lives in board space) */}
         {(isGizmoDragging || isGrabbing === 'ray' || (isGrabbing === 'near' && nearGrabFootprint)) && (
             <DragFootprint

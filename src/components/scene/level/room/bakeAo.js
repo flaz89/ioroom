@@ -32,7 +32,7 @@ export const AO_RAYS = 16;
 // meters: the "contact" reach, not distant shadowing. 29/10 on the Quest: 1 m (linear) a wide dark band, 0.5 m
 // (quadratic) a hard line along the edges; 0.75 m quadratic + the 5 x 5 blur in between
 export const AO_RADIUS = 0.75;
-const EPSILON = 0.002;      // meters: ray start above the surface (no self-hit at shared edges)
+export const EPSILON = 0.002;      // meters: ray start above the surface (no self-hit at shared edges)
 const DILATE = 2;           // rings of border fill (= aoAtlas PAD)
 const BLUR = 2;             // blur half-width in texels (5 x 5): below 2 * PAD, so it never reaches another chart
 
@@ -60,7 +60,7 @@ function hemisphere(n) {
 
 // The faces as one indexed geometry with its BVH, and which of its vertices belong to a ceiling face (a hit's
 // triangle is read through the index AFTER the BVH is built: it may reorder the triangles, never the vertices)
-function occluders(faces) {
+export function occluders(faces) {
     const vertexCount = faces.reduce((sum, face) => sum + face.position.length / 3, 0);
     const position = new Float32Array(vertexCount * 3);
     const ceilingVertex = new Uint8Array(vertexCount);
@@ -79,15 +79,10 @@ function occluders(faces) {
     return { bvh, isCeiling: (faceIndex) => ceilingVertex[geometry.index.array[faceIndex * 3]] === 1 };
 }
 
-export function bakeTexels(size, faces, { rays = AO_RAYS, radius = AO_RADIUS, rowOffset = 0, rowStride = 1 } = {}) {
-    const all = occluders(faces);
-    const open = faces.some((face) => face.ceiling) ? occluders(faces.filter((face) => !face.ceiling)).bvh : null;
-    const directions = hemisphere(rays);
-    const values = new Float32Array(size * size).fill(1);
-    const valuesOpen = new Float32Array(size * size).fill(1);
-    const covered = new Uint8Array(size * size);
-    const occlusionOf = (hit) => (hit ? (1 - hit.distance / radius) ** 2 : 0);
-
+// Every texel of the atlas covered by a face, once: fn(texel, point, normal, tangent, bitangent), the point lifted by
+// EPSILON along the normal (vectors reused: copy what is kept). Only the rows y with y % rowStride === rowOffset
+// (the workers' share). Marks `covered`. Shared with the LED light bake (bakeLed.js).
+export function forEachTexel(size, faces, covered, { rowOffset = 0, rowStride = 1 }, fn) {
     for (const face of faces) {
         const { position, normal, uv1, index } = face;
         for (let t = 0; t < index.length; t += 3) {
@@ -117,25 +112,39 @@ export function bakeTexels(size, faces, { rays = AO_RAYS, radius = AO_RADIUS, ro
                     if (wa < -1e-6 || wb < -1e-6 || wc < -1e-6) continue;
                     covered[texel] = 1;
                     _p.set(0, 0, 0).addScaledVector(_a, wa).addScaledVector(_b, wb).addScaledVector(_c, wc).addScaledVector(_n, EPSILON);
-                    // per-texel rotation of the ray set (integer hash -> angle)
-                    const angle = (((Math.imul(texel, 2654435761) >>> 0) % 1024) / 1024) * 2 * Math.PI;
-                    const cos = Math.cos(angle), sin = Math.sin(angle);
-                    let occlusion = 0, occlusionOpen = 0;
-                    for (const [dx, dy, dz] of directions) {
-                        const rx = dx * cos - dy * sin, ry = dx * sin + dy * cos;
-                        _ray.origin.copy(_p);
-                        _ray.direction.set(0, 0, 0).addScaledVector(_t, rx).addScaledVector(_s, ry).addScaledVector(_n, dz);
-                        const hit = all.bvh.raycastFirst(_ray, DoubleSide, 0, radius);
-                        occlusion += occlusionOf(hit);
-                        // without the ceilings: the same unless this ray stopped on one
-                        occlusionOpen += hit && open && all.isCeiling(hit.faceIndex) ? occlusionOf(open.raycastFirst(_ray, DoubleSide, 0, radius)) : occlusionOf(hit);
-                    }
-                    values[texel] = 1 - occlusion / rays;
-                    valuesOpen[texel] = 1 - occlusionOpen / rays;
+                    fn(texel, _p, _n, _t, _s);
                 }
             }
         }
     }
+}
+
+export function bakeTexels(size, faces, { rays = AO_RAYS, radius = AO_RADIUS, rowOffset = 0, rowStride = 1 } = {}) {
+    const all = occluders(faces);
+    const open = faces.some((face) => face.ceiling) ? occluders(faces.filter((face) => !face.ceiling)).bvh : null;
+    const directions = hemisphere(rays);
+    const values = new Float32Array(size * size).fill(1);
+    const valuesOpen = new Float32Array(size * size).fill(1);
+    const covered = new Uint8Array(size * size);
+    const occlusionOf = (hit) => (hit ? (1 - hit.distance / radius) ** 2 : 0);
+
+    forEachTexel(size, faces, covered, { rowOffset, rowStride }, (texel, p, n, t, s) => {
+        // per-texel rotation of the ray set (integer hash -> angle)
+        const angle = (((Math.imul(texel, 2654435761) >>> 0) % 1024) / 1024) * 2 * Math.PI;
+        const cos = Math.cos(angle), sin = Math.sin(angle);
+        let occlusion = 0, occlusionOpen = 0;
+        for (const [dx, dy, dz] of directions) {
+            const rx = dx * cos - dy * sin, ry = dx * sin + dy * cos;
+            _ray.origin.copy(p);
+            _ray.direction.set(0, 0, 0).addScaledVector(t, rx).addScaledVector(s, ry).addScaledVector(n, dz);
+            const hit = all.bvh.raycastFirst(_ray, DoubleSide, 0, radius);
+            occlusion += occlusionOf(hit);
+            // without the ceilings: the same unless this ray stopped on one
+            occlusionOpen += hit && open && all.isCeiling(hit.faceIndex) ? occlusionOf(open.raycastFirst(_ray, DoubleSide, 0, radius)) : occlusionOf(hit);
+        }
+        values[texel] = 1 - occlusion / rays;
+        valuesOpen[texel] = 1 - occlusionOpen / rays;
+    });
     return { values, valuesOpen, covered };
 }
 
@@ -158,8 +167,16 @@ export const finishBoth = (size, { values, valuesOpen, covered }) =>
     ({ ao: finishAo(size, values, covered), aoOpen: finishAo(size, valuesOpen, covered) });
 
 export function finishAo(size, values, covered) {
+    const smoothed = smoothTexels(size, values, covered);
+    const out = new Uint8Array(size * size);
+    for (let i = 0; i < out.length; i++) out[i] = Math.round(Math.min(1, Math.max(0, smoothed[i])) * 255);
+    return out;
+}
+
+// (2 BLUR + 1)^2 blur over covered texels only, then DILATE rings of border fill (each ring the average of its
+// covered neighbors): a new Float32Array; uncovered texels far from any chart keep their value
+export function smoothTexels(size, values, covered) {
     covered = covered.slice();
-    // (2 BLUR + 1)^2 blur over covered texels only
     const blurred = new Float32Array(values);
     for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
@@ -173,8 +190,6 @@ export function finishAo(size, values, covered) {
             blurred[y * size + x] = sum / count;
         }
     }
-
-    // border fill: each ring takes the average of its covered neighbors
     for (let ring = 0; ring < DILATE; ring++) {
         const next = covered.slice();
         for (let y = 0; y < size; y++) {
@@ -191,10 +206,7 @@ export function finishAo(size, values, covered) {
         }
         covered.set(next);
     }
-
-    const out = new Uint8Array(size * size);
-    for (let i = 0; i < out.length; i++) out[i] = Math.round(Math.min(1, Math.max(0, blurred[i])) * 255);
-    return out;
+    return blurred;
 }
 
 export const bakeAo = (size, faces, options) => finishBoth(size, bakeTexels(size, faces, options));

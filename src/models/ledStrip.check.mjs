@@ -1,6 +1,13 @@
 // node src/models/ledStrip.check.mjs
 import assert from 'node:assert/strict';
-import { LED_DEPTH, LED_HEIGHT, kelvinColor, ledGeometry, ledLength } from './ledStrip.js';
+import { LED_DEPTH, LED_HEIGHT, kelvinColor, ledGeometry, ledKelvin, ledLength } from './ledStrip.js';
+
+// slider kelvin: on the 100 K step, clamped, nonsense refused
+assert.equal(ledKelvin(3449), 3400);
+assert.equal(ledKelvin('6500'), 6500);
+assert.equal(ledKelvin(500), 1800);
+assert.equal(ledKelvin(99999), 10000);
+assert.equal(ledKelvin('x'), null);
 
 // typed lengths: clamped, mm precision, nonsense refused
 assert.equal(ledLength(1.2345), 1.235);

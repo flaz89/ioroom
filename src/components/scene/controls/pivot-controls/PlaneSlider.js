@@ -74,6 +74,7 @@ const PlaneSlider = ({
     offsetX0.current = translation.current[(axis + 1) % 3];
     offsetY0.current = translation.current[(axis + 2) % 3];
     onDragStart({
+      altKey: e.altKey, // ioroom: Alt + drag = copy (SingleObject.jsx)
       component: 'Slider',
       axis,
       origin,

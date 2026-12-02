@@ -3,6 +3,8 @@ import { createPortal, useThree } from "@react-three/fiber";
 import Room from "./room/Room";
 import Board from "./Board";
 import ObjectRenderer from "./ObjectRenderer";
+import LedAreaLights from "./LedAreaLights";
+import LedVolumeMaterials from "./LedVolumeMaterials";
 import WristMenu from "../xr-ui/WristMenu";
 import FistDeleteGesture from "../xr-ui/FistDeleteGesture";
 import RemotePointers from "../presence/RemotePointers";
@@ -56,6 +58,9 @@ export default function Level() {
                 <CameraHeadingTracker />
                 <CompassLetters />
                 <ObjectRenderer isTabletop={isTabletop} />
+                <LedAreaLights />
+                {/* XR: the furniture reads the LED strips' baked probe grid (room/ledVolume.js) */}
+                {isXR && <LedVolumeMaterials />}
                 {/* post-it notes on room surfaces + desktop placing mode (notes on objects: SingleObject) */}
                 <BoardNotes />
                 {/* ruler: measures (mine temporary, saved shared) + desktop ruler mode */}

@@ -77,6 +77,17 @@ export function localTimeToDate(year, dayOfYear, minutes, timeZone) {
     return new Date(ms);
 }
 
+// Day of the year and clock minutes that the clocks of `timeZone` show at `date` (default: now)
+export function nowIn(timeZone, date = new Date()) {
+    const parts = formatterFor(timeZone).formatToParts(date);
+    const get = (type) => Number(parts.find((part) => part.type === type).value);
+    const year = get('year');
+    return {
+        day: Math.round((Date.UTC(year, get('month') - 1, get('day')) - Date.UTC(year, 0, 0)) / DAY_MS),
+        minutes: get('hour') * 60 + get('minute')
+    };
+}
+
 export function sunDirection(azimuth, altitude, northDeg) {
     // Bearing in room space: clockwise from -Z seen from above (-Z -> +X -> +Z -> -X)
     const bearing = azimuth + northDeg * RAD;

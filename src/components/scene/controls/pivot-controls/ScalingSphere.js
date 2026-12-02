@@ -75,6 +75,7 @@ const ScalingSphere = ({
       offsetMultiplier
     };
     onDragStart({
+      altKey: e.altKey, // ioroom: Alt + drag = copy (SingleObject.jsx)
       component: 'Sphere',
       axis,
       origin,

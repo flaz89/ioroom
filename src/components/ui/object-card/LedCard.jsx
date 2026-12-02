@@ -1,14 +1,18 @@
 import { useStore } from '../../../store/appStore';
-import { DEFAULT_KELVIN, LED_HEIGHT, LED_KELVINS, LED_LENGTH, kelvinColor } from '../../../models/ledStrip';
+import { DEFAULT_KELVIN, LED_HEIGHT, LED_KELVIN, LED_LENGTH, kelvinColor } from '../../../models/ledStrip';
 import { isLockedByOther } from '../../../sync/presence';
 import WiringSection from './WiringSection';
 import CmField from './CmField';
 
 /*
 * Product card body of a procedural LED STRIP (models/ledStrip.js): LENGTH (cm, 10 cm – 10 m), height (floor to
-* the strip's center), COLOR TEMPERATURE (K, LED_KELVINS), then its wiring as a light (WiringSection: its line,
+* the strip's center), COLOR TEMPERATURE (K, slider over LED_KELVIN), then its wiring as a light (WiringSection: its line,
 * or On / Off out of any line). Length, height and color are changed in the Designer only.
 */
+// Slider track: the light's color along the range, warm on the left
+const KELVIN_TRACK = `linear-gradient(to right, ${Array.from({ length: 9 }, (_, i) =>
+    kelvinColor(LED_KELVIN.min + (LED_KELVIN.max - LED_KELVIN.min) * i / 8)).join(', ')})`;
+
 export default function LedCard({ object }) {
     const editable = useStore((state) => state.workspace === 'designer') && !isLockedByOther(object.id);
     const setLedLength = useStore((state) => state.setLedLength);
@@ -25,16 +29,15 @@ export default function LedCard({ object }) {
             <CmField label="Length" editable={editable} value={object.length} onCommit={(meters) => setLedLength(object.id, meters)} />
             <CmField label="Height (center)" title="Height from the floor to the center, cm" editable={editable}
                 value={object.position[1] + LED_HEIGHT / 2} onCommit={setHeight} />
-            <span className="object-card-variant-label">Color temperature</span>
-            <div className="object-card-kelvins" role="radiogroup" aria-label="Color temperature">
-                {LED_KELVINS.map((value) => (
-                    <button key={value} role="radio" aria-checked={kelvin === value} className={kelvin === value ? 'is-active' : ''}
-                        disabled={!editable} onClick={() => kelvin !== value && setLedKelvin(object.id, value)}>
-                        <span className="object-card-kelvin-dot" style={{ background: kelvinColor(value) }} aria-hidden="true" />
-                        {value} K
-                    </button>
-                ))}
-            </div>
+            <label className="object-card-kelvin">
+                <span className="object-card-variant-label">Color temperature
+                    <span className="object-card-kelvin-dot" style={{ background: kelvinColor(kelvin) }} aria-hidden="true" />
+                    {kelvin} K
+                </span>
+                <input type="range" min={LED_KELVIN.min} max={LED_KELVIN.max} step={LED_KELVIN.step} value={kelvin}
+                    disabled={!editable} style={{ background: KELVIN_TRACK }}
+                    onChange={(event) => setLedKelvin(object.id, event.target.value)} />
+            </label>
             <WiringSection id={object.id} role="light" />
         </div>
     );

@@ -13,3 +13,11 @@ export function setViewGroundProbe(fn) {
 
 // DOM side
 export const viewGroundPoint = (clientX, clientY) => probe?.(clientX, clientY) ?? null;
+
+// The ROOM WALL under a screen point (catalog drag of wall pieces: plate, LED strip): { point, normal } in board
+// space, null when the first thing under the pointer is not a wall (floor, furniture, sky, a panel)
+let wallProbe = null;
+export function setViewWallProbe(fn) {
+    wallProbe = fn;
+}
+export const viewWallHit = (clientX, clientY) => wallProbe?.(clientX, clientY) ?? null;

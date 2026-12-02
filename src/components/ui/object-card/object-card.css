@@ -122,12 +122,19 @@
     border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 6px; background: rgba(255, 255, 255, 0.08);
 }
 /* LED strip: color temperature (LedCard.jsx) */
-.object-card-kelvins { display: flex; flex-wrap: wrap; gap: .35em; }
-.object-card-kelvins button {
-    display: flex; align-items: center; gap: .35em; padding: .2em .55em; font-size: .85em;
-    border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; background: rgba(255, 255, 255, 0.06);
+.object-card-kelvin { display: flex; flex-direction: column; gap: .35em; }
+.object-card-kelvin .object-card-variant-label { display: flex; align-items: center; gap: .4em; }
+.object-card-kelvin input {
+    -webkit-appearance: none; appearance: none; width: 100%; height: .5em; margin: .3em 0;
+    border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); cursor: pointer;
 }
-.object-card-kelvins button:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.6); }
-.object-card-kelvins button.is-active { border-color: rgba(255, 154, 26, 0.9); background: rgba(255, 154, 26, 0.25); }
-.object-card-kelvins button:disabled { cursor: not-allowed; opacity: .5; }
+.object-card-kelvin input::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 1.1em; height: 1.1em; border-radius: 999px;
+    background: #fff; border: 2px solid rgba(255, 154, 26, 0.95); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.object-card-kelvin input::-moz-range-thumb {
+    width: 1.1em; height: 1.1em; border-radius: 999px;
+    background: #fff; border: 2px solid rgba(255, 154, 26, 0.95); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.object-card-kelvin input:disabled { cursor: not-allowed; opacity: .5; }
 .object-card-kelvin-dot { width: .8em; height: .8em; border-radius: 999px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }

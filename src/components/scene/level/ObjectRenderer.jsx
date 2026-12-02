@@ -2,6 +2,7 @@ import { useStore } from "../../../store/appStore"
 import { useXR } from "@react-three/xr"
 import SingleObject from "./SingleObject";
 import ObjectGhost from "./ObjectGhost";
+import GroupGizmo from "./GroupGizmo";
 
 // component used to load all models inside the level and track all them
 
@@ -19,6 +20,9 @@ export default function ObjectRenderer({ isTabletop }) {
 
     // tour: selectable for the product card, never moved (no gizmo; grabs refused in SingleObject.jsx)
     const isTour = useStore((state) => state.workspace === 'tour');
+
+    const isMulti = useStore((state) => state.objects.multi.length > 1);
+    const isGrabbed = useStore((state) => state.objects.grabbedId != null);
 
     if (isBuilder) return instances.map((obj) => <ObjectGhost key={obj.id} data={obj} />);
 
@@ -38,6 +42,8 @@ export default function ObjectRenderer({ isTabletop }) {
                 nearGrabFootprint={isFlatscreen || isTabletop}
             />
         })}
+        {/* Shift+click multi-selection: one gizmo for the whole block */}
+        {isMulti && isFlatscreen && !isTour && !isGrabbed && <GroupGizmo />}
     </>
     );
 }

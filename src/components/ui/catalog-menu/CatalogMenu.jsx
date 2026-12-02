@@ -6,9 +6,10 @@ import { SHAPES, brandsOf, builtInsIn, categoriesWith, familyName, groupFamilies
 import { deleteModel, modelFileUrl, updateModel } from '../../../models/modelsApi';
 import { dropPoint, spawnPoint } from '../../../models/spawnPoint';
 import { variantTint } from '../../../models/variants';
+import { PROCEDURAL_DEFAULTS, wallPlacement } from '../../../models/procedural';
 import { activeLevel } from '../../../plan/planModel';
 import { SYNC_HOST, isAdmin } from '../../../sync/roomSync';
-import { viewGroundPoint } from '../../scene/level/viewGroundProbe';
+import { viewGroundPoint, viewWallHit } from '../../scene/level/viewGroundProbe';
 import { setCursorGrabbing } from '../../scene/sceneCursor';
 import { usePanelInViewport } from '../usePanelInViewport';
 import ModelCreateModal from './ModelCreateModal';
@@ -139,8 +140,11 @@ export default function CatalogMenu({ onClose }) {
             if (next !== tile) { tile?.classList.remove('is-drop-target'); next?.classList.add('is-drop-target'); tile = next; }
             setCursorGrabbing('model-drag', true);
             const { plan, setModelDrag } = useStore.getState();
-            const point = dropPoint(activeLevel(plan), viewGroundPoint(moved.clientX, moved.clientY));
-            setModelDrag({ ...dragged, point, x: moved.clientX, y: moved.clientY });
+            // wall pieces (plate, LED strip) land on the wall under the pointer, everything else on the floor
+            const wall = PROCEDURAL_DEFAULTS[dragged.type] ? viewWallHit(moved.clientX, moved.clientY) : null;
+            const onWall = wall && wallPlacement(dragged.type, wall);
+            const point = onWall?.position ?? dropPoint(activeLevel(plan), viewGroundPoint(moved.clientX, moved.clientY));
+            setModelDrag({ ...dragged, point, yaw: onWall?.yaw, x: moved.clientX, y: moved.clientY });
         };
         const end = (ended) => {
             window.removeEventListener('pointermove', move);

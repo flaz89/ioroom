@@ -66,6 +66,7 @@ const AxisArrow = ({
     };
     offset0.current = translation.current[axis];
     onDragStart({
+      altKey: e.altKey, // ioroom: Alt + drag = copy (SingleObject.jsx)
       component: 'Arrow',
       axis,
       origin,

@@ -1,7 +1,7 @@
 // Self-check for surfaceDrag.js. Run: node src/components/scene/controls/surfaceDrag.check.mjs
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, Mesh, PlaneGeometry, Quaternion, Ray, Raycaster, Vector3 } from 'three';
-import { startSurfaceDrag, surfacesBehind, updateSurfaceDrag, TWIST_TO_YAW } from './surfaceDrag.js';
+import { setYaw, startSurfaceDrag, surfacesBehind, updateSurfaceDrag, TWIST_TO_YAW, yawOf } from './surfaceDrag.js';
 
 const near = (a, b, msg, eps = 1e-3) => assert.ok(Math.abs(a - b) < eps, `${msg}: ${a} != ${b}`);
 
@@ -257,6 +257,16 @@ for (const [ms, detaches] of [[150, true], [2000, false]]) {
     board.updateMatrixWorld(true);
     const points = [-3.1, 3, 4.5].map((x) => new Vector3(x, 0.02, 0.1));
     assert.deepEqual(surfacesBehind(target, points, new Vector3(0, -1, 0), [-1, -1, -1]), [1, 0, 1], 'hole seen, back face ignored');
+}
+
+// setYaw keeps the tilt: a LED strip turned face down (90 deg around X) and headed 30 deg, re-headed to 120 deg
+{
+    const strip = new Group();
+    strip.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 6).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2));
+    setYaw(strip, (2 * Math.PI) / 3);
+    assert.ok(Math.abs(yawOf(strip) - (2 * Math.PI) / 3) < 1e-9, 'new heading');
+    const facing = new Vector3(0, 0, 1).applyQuaternion(strip.quaternion);
+    assert.ok(Math.abs(facing.y + 1) < 1e-9, `still facing down (${facing.toArray()})`);
 }
 
 console.log('surfaceDrag: ok');

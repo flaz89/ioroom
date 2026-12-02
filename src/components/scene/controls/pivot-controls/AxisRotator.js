@@ -92,6 +92,7 @@ const AxisRotator = ({
       plane
     };
     onDragStart({
+      altKey: e.altKey, // ioroom: Alt + drag = copy (SingleObject.jsx)
       component: 'Rotator',
       axis,
       origin,

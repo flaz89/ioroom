@@ -1,6 +1,6 @@
 import { withVariantPrice } from '../../models/variants';
 import { keyWiringId, plateFits } from '../../models/plate';
-import { ledLength } from '../../models/ledStrip';
+import { ledKelvin, ledLength } from '../../models/ledStrip';
 import { PROCEDURAL_DEFAULTS } from '../../models/procedural';
 
 export const objectsList = [
@@ -16,10 +16,15 @@ export const objectsList = [
 export const SHAPE_LIFT = 0.5; // basic shapes are centered: their center goes this high above the floor
 
 
+// every selected object id (multi-selection or the single one)
+export const selectedGroup = (state) => state.objects.multi.length > 0 ? state.objects.multi
+    : state.objects.selectedId != null ? [state.objects.selectedId] : [];
+
 export const createObjectsSlice = (set, get) => ({
     objects: {
         instances: [],
         selectedId: null,
+        multi: [], // multi-selection (Shift+click): every selected id, selectedId = the last one; [] = single
         grabbedId: null, // object currently held by a pointer (mouse drag, grab, pinch); null when free
         deleteArmed: false // true while the VR "open hand -> fist" delete gesture is armed (red outline)
     },
@@ -86,7 +91,8 @@ export const createObjectsSlice = (set, get) => ({
             objects: {
                 ...state.objects,
                 instances: [...state.objects.instances, newObject],
-                selectedId: newObject.id
+                selectedId: newObject.id,
+                multi: []
             },
             priceSnapshots: withVariantPrice(state.priceSnapshots, model, variantId)
         }));
@@ -94,11 +100,11 @@ export const createObjectsSlice = (set, get) => ({
 
     // ADD BUILT-IN ----------------- procedural piece (models/procedural.js: wall plate, LED strip), selected;
     // position = center of its base
-    addBuiltIn: (type, position = [0, 0, 0]) => {
+    addBuiltIn: (type, position = [0, 0, 0], yaw = 0) => {
         if (!PROCEDURAL_DEFAULTS[type]) return;
-        const newObject = { id: crypto.randomUUID(), type, ...PROCEDURAL_DEFAULTS[type], position, rotation: [0, 0, 0], scale: [1, 1, 1] };
+        const newObject = { id: crypto.randomUUID(), type, ...PROCEDURAL_DEFAULTS[type], position, rotation: [0, yaw, 0], scale: [1, 1, 1] };
         set((state) => ({
-            objects: { ...state.objects, instances: [...state.objects.instances, newObject], selectedId: newObject.id }
+            objects: { ...state.objects, instances: [...state.objects.instances, newObject], selectedId: newObject.id, multi: [] }
         }));
     },
 
@@ -128,7 +134,9 @@ export const createObjectsSlice = (set, get) => ({
     },
 
     // LED STRIP color temperature in kelvin (product card)
-    setLedKelvin: (id, kelvin) => {
+    setLedKelvin: (id, value) => {
+        const kelvin = ledKelvin(value);
+        if (kelvin == null) return;
         set((state) => ({
             objects: {
                 ...state.objects,
@@ -194,9 +202,19 @@ export const createObjectsSlice = (set, get) => ({
         set((state) => ({
             objects: {
                 ...state.objects,
-                selectedId: id
+                selectedId: id,
+                multi: []
             }
         }))
+    },
+
+    // SHIFT+CLICK ------------------ adds the object to the selection, or removes it if already selected
+    toggleSelection: (id) => {
+        set((state) => {
+            const group = selectedGroup(state);
+            const next = group.includes(id) ? group.filter((other) => other !== id) : [...group, id];
+            return { objects: { ...state.objects, selectedId: next.at(-1) ?? null, multi: next.length > 1 ? next : [] } };
+        })
     },
 
     // DESELECT ----------------------- set to null selectedId property
@@ -204,7 +222,8 @@ export const createObjectsSlice = (set, get) => ({
         set((state) => ({
             objects: {
                 ...state.objects,
-                selectedId: null
+                selectedId: null,
+                multi: []
             }
         }))
     },
@@ -219,38 +238,68 @@ export const createObjectsSlice = (set, get) => ({
         }))
     },
 
+    // UPDATE MANY ------------------ { [id]: changes } in one store write (group gizmo)
+    updateObjects: (updates) => {
+        set((state) => ({
+            objects: {
+                ...state.objects,
+                instances: state.objects.instances.map((obj) => updates[obj.id] ? { ...obj, ...updates[obj.id] } : obj)
+            }
+        }))
+    },
+
+    // DUPLICATE -------------------- copies of these objects in the same place (Alt + gizmo drag); notes and
+    // wiring stay with the originals
+    duplicateObjects: (ids) => {
+        set((state) => ({
+            objects: {
+                ...state.objects,
+                instances: [...state.objects.instances, ...state.objects.instances
+                    .filter((obj) => ids.includes(obj.id))
+                    .map((obj) => ({ ...obj, id: crypto.randomUUID() }))]
+            }
+        }))
+    },
+
     // REPLACE ALL ------------------------ instances received from the shared room (src/sync/roomSync.js);
     // the local selection is dropped if its object no longer exists
     setInstances: (instances) => {
         set((state) => {
             const selectedExists = instances.some((obj) => obj.id === state.objects.selectedId);
+            const multi = state.objects.multi.filter((id) => instances.some((obj) => obj.id === id));
             return {
                 objects: {
                     ...state.objects,
                     instances,
-                    selectedId: selectedExists ? state.objects.selectedId : null,
+                    selectedId: selectedExists ? state.objects.selectedId : multi.at(-1) ?? null,
+                    multi: multi.length > 1 ? multi : [],
                     deleteArmed: selectedExists && state.objects.deleteArmed
                 }
             };
         })
     },
 
-    // REMOVE --------------------------- delete object with specific id from main array,
-    // together with the post-it notes stuck on it (store/slices/notesSlice.js) and its wiring (wiringSlice.js)
-    removeObject: (id) => {
-        get().forgetWiring([id]);
-        set((state) => ({
-            objects: {
-                ...state.objects,
-                instances: state.objects.instances.filter(obj => obj.id !== id),
-                selectedId: state.objects.selectedId === id ? null : state.objects.selectedId,
-                deleteArmed: false
-            },
-            notes: {
-                ...state.notes,
-                items: state.notes.items.filter((note) => note.objectId !== id)
-            }
-        }))
+    // REMOVE --------------------------- delete objects from main array,
+    // together with the post-it notes stuck on them (store/slices/notesSlice.js) and their wiring (wiringSlice.js)
+    removeObject: (id) => get().removeObjects([id]),
+    removeObjects: (ids) => {
+        get().forgetWiring(ids);
+        set((state) => {
+            const multi = state.objects.multi.filter((id) => !ids.includes(id));
+            return {
+                objects: {
+                    ...state.objects,
+                    instances: state.objects.instances.filter(obj => !ids.includes(obj.id)),
+                    selectedId: ids.includes(state.objects.selectedId) ? multi.at(-1) ?? null : state.objects.selectedId,
+                    multi: multi.length > 1 ? multi : [],
+                    deleteArmed: false
+                },
+                notes: {
+                    ...state.notes,
+                    items: state.notes.items.filter((note) => !ids.includes(note.objectId))
+                }
+            };
+        })
     }
 
 })

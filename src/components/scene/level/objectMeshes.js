@@ -4,3 +4,6 @@
 * ends of a ruler measure taken on an object (scene/measure/Measures.jsx).
 */
 export const objectMeshes = new Map();
+
+// object id -> its transform group (the one saved in the store): the group gizmo moves several at once (GroupGizmo.jsx)
+export const objectTargets = new Map();
