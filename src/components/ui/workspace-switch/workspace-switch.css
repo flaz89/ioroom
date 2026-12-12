@@ -3,11 +3,11 @@
     display: flex;
     gap: .25em;
     padding: .3em;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid var(--line-1);
     border-radius: 50px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: 0 10px 30px rgba(var(--shadow-rgb), 0.6);
     pointer-events: all;
 }
 
@@ -16,17 +16,17 @@
     border: none;
     border-radius: 50px;
     background: transparent;
-    color: white;
-    font-family: "SUSE Mono", monospace;
+    color: var(--text);
+    font-family: var(--font);
     font-size: .8em;
     cursor: pointer;
 }
 
-.workspace-switch button:hover { background: rgba(255, 255, 255, 0.1); }
+.workspace-switch button:hover { background: rgba(var(--fg-rgb), 0.1); }
 
 /* current mode: same orange as the active toolbar buttons */
 .workspace-switch button.is-active {
-    background: linear-gradient(35deg, rgba(255, 183, 51, 1) 0%, rgba(255, 140, 0, 1) 70%);
+    background: linear-gradient(35deg, rgba(var(--accent-light-rgb), 1) 0%, rgba(var(--accent-deep-rgb), 1) 70%);
     font-weight: 600;
 }
 

@@ -17,9 +17,7 @@
     padding: 2em;
     width: 100vw;
     height: 100%;
-    background-image: radial-gradient(circle at bottom left, #1e1941, transparent 70%),
-                        radial-gradient(circle at top right, rgba(18,12,35,1), transparent 50%),
-                        linear-gradient(-35deg,#091332 0% , #080e2a 100%);
+    background-image: var(--scene-bg);
 }
 
 /* ------------------- MOBILE ---------------------- */

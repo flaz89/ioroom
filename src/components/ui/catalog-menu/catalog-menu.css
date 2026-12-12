@@ -9,13 +9,13 @@
     display: flex;
     width: 470px;
     max-height: min(560px, calc(100vh - 32px));
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 15px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6), 0 2px 6px rgba(10, 20, 60, 0.35);
-    color: white;
-    font-family: "SUSE Mono", monospace;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-lg);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--shadow-panel);
+    color: var(--text);
+    font-family: var(--font);
     font-size: .8em;
     text-align: left;
     overflow: hidden;
@@ -34,7 +34,7 @@
     flex-direction: column;
     gap: .4em;
     padding: .8em .4em;
-    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    border-right: 1px solid rgba(var(--fg-rgb), 0.1);
     overflow-y: auto;
 }
 .catalog-brands.is-open { width: 130px; padding-left: .8em; }
@@ -43,14 +43,14 @@
     height: 34px;
     padding: 7px;
     flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--line-3);
+    border-radius: var(--radius-md);
+    background: rgba(var(--shade-rgb), 0.2);
 }
 .catalog-rail-button svg { display: block; width: 100%; height: 100%; }
-.catalog-rail-button:hover { border-color: rgba(255, 154, 26, 0.6); }
+.catalog-rail-button:hover { border-color: rgba(var(--accent-rgb), 0.6); }
 /* section open, or a manufacturer filter active while closed */
-.catalog-rail-button.is-active { border-color: rgba(255, 154, 26, 0.9); background: rgba(255, 154, 26, 0.3); }
+.catalog-rail-button.is-active { border-color: rgba(var(--accent-rgb), 0.9); background: rgba(var(--accent-rgb), 0.3); }
 .catalog-brand-list {
     display: flex;
     flex-direction: column;
@@ -59,13 +59,13 @@
 .catalog-brand-list button {
     padding: .45em .6em;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: none;
     text-align: left;
     opacity: .8;
 }
-.catalog-brand-list button:hover { background: rgba(255, 255, 255, 0.1); opacity: 1; }
-.catalog-brand-list button.is-active { opacity: 1; background: rgba(255, 154, 26, 0.3); }
+.catalog-brand-list button:hover { background: rgba(var(--fg-rgb), 0.1); opacity: 1; }
+.catalog-brand-list button.is-active { opacity: 1; background: rgba(var(--accent-rgb), 0.3); }
 .catalog-brands-toggle { display: none; }
 
 .catalog-main {
@@ -81,14 +81,14 @@
     flex: 1;
     min-width: 0;
     padding: .5em .7em;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.25);
-    color: white;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-md);
+    background: rgba(var(--shade-rgb), 0.25);
+    color: var(--text);
     font: inherit;
 }
-.catalog-search::placeholder { color: rgba(255, 255, 255, 0.5); }
-.catalog-search:focus { outline: none; border-color: rgba(255, 154, 26, 0.9); }
+.catalog-search::placeholder { color: rgba(var(--fg-rgb), 0.5); }
+.catalog-search:focus { outline: none; border-color: rgba(var(--accent-rgb), 0.9); }
 
 /* Active manufacturer: chip with × */
 .catalog-brand-chip {
@@ -97,9 +97,9 @@
     align-items: center;
     gap: .4em;
     padding: .2em .3em .2em .7em;
-    border: 1px solid rgba(255, 154, 26, 0.9);
-    border-radius: 999px;
-    background: rgba(255, 154, 26, 0.3);
+    border: 1px solid rgba(var(--accent-rgb), 0.9);
+    border-radius: var(--radius-pill);
+    background: rgba(var(--accent-rgb), 0.3);
 }
 .catalog-brand-chip button {
     width: 20px;
@@ -107,7 +107,7 @@
     padding: 0;
     border: none;
     border-radius: 50%;
-    background: rgba(16, 20, 48, 0.6);
+    background: rgba(var(--surface-rgb), 0.6);
     line-height: 1;
 }
 
@@ -123,9 +123,9 @@
     width: 28px;
     height: 28px;
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    border: 1px solid var(--line-3);
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.2);
+    background: rgba(var(--shade-rgb), 0.2);
     font-size: 1.3em;
     line-height: 1;
 }
@@ -134,11 +134,11 @@
 .catalog-chips { display: flex; flex-wrap: wrap; gap: .3em; }
 .catalog-chips button {
     padding: .25em .7em;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 999px;
+    border: 1px solid var(--line-3);
+    border-radius: var(--radius-pill);
     background: none;
 }
-.catalog-chips button.is-active { border-color: rgba(255, 154, 26, 0.9); background: rgba(255, 154, 26, 0.3); }
+.catalog-chips button.is-active { border-color: rgba(var(--accent-rgb), 0.9); background: rgba(var(--accent-rgb), 0.3); }
 
 /* Categories, models and shapes: tiles with a square thumbnail and the name under it */
 .catalog-grid {
@@ -156,18 +156,18 @@
     align-items: center;
     justify-content: flex-end;
     gap: .3em;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.18);
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-md);
+    background: rgba(var(--shade-rgb), 0.18);
 }
-.catalog-tile:hover { border-color: rgba(255, 154, 26, 0.6); }
-.catalog-tile.is-picked { border-color: rgba(255, 154, 26, 0.95); background: rgba(255, 154, 26, 0.18); }
+.catalog-tile:hover { border-color: rgba(var(--accent-rgb), 0.6); }
+.catalog-tile.is-picked { border-color: rgba(var(--accent-rgb), 0.95); background: rgba(var(--accent-rgb), 0.18); }
 /* family (modules of one product): a second card peeking behind, like a stack */
-.catalog-tile.is-family { box-shadow: 3px -3px 0 -1px rgba(16, 20, 48, 0.9), 3px -3px 0 0 rgba(255, 255, 255, 0.2); }
+.catalog-tile.is-family { box-shadow: 3px -3px 0 -1px rgba(var(--surface-rgb), 0.9), 3px -3px 0 0 rgba(var(--fg-rgb), 0.2); }
 /* owner dragging a model onto a tile (or the back button of a family): it would group them */
 .catalog-tile.is-drop-target, .catalog-back button.is-drop-target {
-    border-color: rgba(255, 154, 26, 0.95);
-    background: rgba(255, 154, 26, 0.3);
+    border-color: rgba(var(--accent-rgb), 0.95);
+    background: rgba(var(--accent-rgb), 0.3);
     transform: scale(1.04);
 }
 .catalog-tile.is-shape { justify-content: center; min-height: 56px; }
@@ -175,11 +175,11 @@
     width: 100%;
     aspect-ratio: 1;
     object-fit: contain;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
 }
 /* category symbol (categoryIcons.jsx), level 1 */
 .catalog-icon { width: 100%; max-width: 64px; aspect-ratio: 1; margin: .3em auto 0; opacity: .85; }
-.catalog-tile:hover .catalog-icon { color: #ff9a1a; opacity: 1; }
+.catalog-tile:hover .catalog-icon { color: var(--accent); opacity: 1; }
 .catalog-tile-name { max-width: 100%; font-size: .9em; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
 .catalog-tile-count {
     position: absolute;
@@ -187,8 +187,8 @@
     right: .4em;
     min-width: 20px;
     padding: 0 .3em;
-    border-radius: 999px;
-    background: rgba(16, 20, 48, 0.85);
+    border-radius: var(--radius-pill);
+    background: rgba(var(--surface-rgb), 0.85);
     font-size: .85em;
     line-height: 20px;
 }
@@ -199,7 +199,7 @@
     left: .4em;
     padding: 0 .4em;
     border-radius: 4px;
-    background: rgba(16, 20, 48, 0.85);
+    background: rgba(var(--surface-rgb), 0.85);
     font-size: .8em;
     line-height: 18px;
 }
@@ -209,9 +209,9 @@
     width: 34px;
     flex-shrink: 0;
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 10px;
-    background: linear-gradient(35deg, rgba(255, 183, 51, 0.85) 0%, rgba(255, 140, 0, 0.85) 70%);
+    border: 1px solid var(--line-3);
+    border-radius: var(--radius-md);
+    background: var(--accent-gradient);
     font-size: 1.3em;
     font-weight: 600;
     line-height: 1;
@@ -222,8 +222,8 @@
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    background: rgba(16, 20, 48, 0.85);
+    border: 1px solid var(--line-4);
+    background: rgba(var(--surface-rgb), 0.85);
     font-size: 12px;
     line-height: 20px;
     text-align: center;
@@ -241,13 +241,13 @@
     gap: .5em;
     opacity: .85;
 }
-.catalog-note.is-error { color: #ff8a8a; opacity: 1; }
+.catalog-note.is-error { color: var(--danger); opacity: 1; }
 .catalog-note button {
     padding: .3em .7em;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.2);
-    color: white;
+    border: 1px solid var(--line-4);
+    border-radius: var(--radius-pill);
+    background: rgba(var(--shade-rgb), 0.2);
+    color: var(--text);
 }
 
 /* Picked model: its variants and Add */
@@ -256,7 +256,7 @@
     flex-direction: column;
     gap: .5em;
     padding-top: .6em;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 1px solid rgba(var(--fg-rgb), 0.12);
 }
 .catalog-pick-name { font-weight: 600; }
 .catalog-variants { display: flex; flex-wrap: wrap; gap: .3em; }
@@ -265,23 +265,23 @@
     align-items: center;
     gap: .4em;
     padding: .25em .7em .25em .3em;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 999px;
+    border: 1px solid var(--line-3);
+    border-radius: var(--radius-pill);
     background: none;
 }
-.catalog-variants button.is-active { border-color: rgba(255, 154, 26, 0.9); background: rgba(255, 154, 26, 0.3); }
+.catalog-variants button.is-active { border-color: rgba(var(--accent-rgb), 0.9); background: rgba(var(--accent-rgb), 0.3); }
 .catalog-swatch {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.5);
+    border: 1px solid rgba(var(--fg-rgb), 0.5);
     background: linear-gradient(135deg, #d8d2c8, #8a8378);
 }
 .catalog-add {
     padding: .55em;
     border: none;
-    border-radius: 10px;
-    background: linear-gradient(35deg, rgba(255, 183, 51, 0.9) 0%, rgba(255, 140, 0, 0.9) 70%);
+    border-radius: var(--radius-md);
+    background: linear-gradient(35deg, rgba(var(--accent-light-rgb), 0.9) 0%, rgba(var(--accent-deep-rgb), 0.9) 70%);
     font-weight: 600;
 }
 
@@ -293,11 +293,11 @@
     .ui .catalog-brands-toggle {
         display: block;
         padding: 0 .8em;
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        border-radius: 10px;
-        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid var(--line-3);
+        border-radius: var(--radius-md);
+        background: rgba(var(--shade-rgb), 0.2);
     }
-    .ui .catalog-brands-toggle.is-active { border-color: rgba(255, 154, 26, 0.9); background: rgba(255, 154, 26, 0.3); }
+    .ui .catalog-brands-toggle.is-active { border-color: rgba(var(--accent-rgb), 0.9); background: rgba(var(--accent-rgb), 0.3); }
 }
 
 /* thumbnail following the pointer while a model is dragged where it cannot land (CatalogMenu.jsx) */
@@ -307,7 +307,7 @@
     width: 56px;
     height: 56px;
     object-fit: contain;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     transform: translate(-50%, -50%);
     pointer-events: none;
     opacity: .85;
@@ -316,7 +316,7 @@
     display: flex;
     padding: 8px;
     box-sizing: border-box;
-    color: #ffffff;
-    background: rgba(16, 20, 48, 0.75);
+    color: var(--text);
+    background: rgba(var(--surface-rgb), 0.75);
 }
 .catalog-drag-ghost.is-shape svg { width: 100%; height: 100%; margin: 0; opacity: 1; }

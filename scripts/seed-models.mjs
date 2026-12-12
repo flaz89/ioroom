@@ -1,7 +1,7 @@
 /*
 * Uploads the test furniture (Poly Haven CC0 models) to the furniture catalog in R2 (server/src/models.js).
-* GLBs: test/models/out/<id>.glb, already prepared (one mesh, Draco, WebP: see "Catalogo mobili" in
-* AGENTS.md). Thumbnails: Poly Haven's own render (the app will render its own with the upload modal, plan U5).
+* GLBs: test/models/out/<id>.glb, already prepared (one mesh, Draco, WebP: see
+* docs/catalogo-mobili.md). Thumbnails: Poly Haven's own render (the app will render its own with the upload modal, plan U5).
 *
 * Run from the project root with the owner's token:
 *   ADMIN_TOKEN=... node scripts/seed-models.mjs

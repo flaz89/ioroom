@@ -6,7 +6,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(2, 6, 23, 0.45);
+    background: rgba(var(--bg-rgb), 0.45);
     pointer-events: all;
 }
 
@@ -16,13 +16,13 @@
     display: flex;
     flex-direction: column;
     gap: .6em;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 15px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6), 0 2px 6px rgba(10, 20, 60, 0.35);
-    color: white;
-    font-family: "SUSE Mono", monospace;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-lg);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--shadow-panel);
+    color: var(--text);
+    font-family: var(--font);
     font-size: .8em;
 }
 
@@ -50,10 +50,10 @@
 .note-text {
     resize: vertical;
     padding: .5em;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.25);
-    color: white;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background: rgba(var(--shade-rgb), 0.25);
+    color: var(--text);
     font: inherit;
     font-size: 1.1em; /* >= 16px on phones: no zoom on focus */
 }
@@ -66,10 +66,10 @@
 
 .note-actions button {
     padding: .35em .8em;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.2);
-    color: white;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background: rgba(var(--shade-rgb), 0.2);
+    color: var(--text);
     font: inherit;
     cursor: pointer;
 }
@@ -80,7 +80,7 @@
 
 /* Primary action: same orange as the other panels' main buttons */
 .note-actions .primary {
-    border-color: rgba(255, 255, 255, 0.25);
-    background: linear-gradient(35deg, rgba(255, 183, 51, 0.85) 0%, rgba(255, 140, 0, 0.85) 70%);
+    border-color: var(--line-3);
+    background: var(--accent-gradient);
     font-weight: 600;
 }

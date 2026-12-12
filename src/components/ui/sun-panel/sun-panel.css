@@ -15,13 +15,13 @@
     display: flex;
     flex-direction: column;
     gap: .7em;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 15px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6), 0 2px 6px rgba(10, 20, 60, 0.35);
-    color: white;
-    font-family: "SUSE Mono", monospace;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-lg);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--shadow-panel);
+    color: var(--text);
+    font-family: var(--font);
     font-size: .8em;
 }
 
@@ -33,21 +33,21 @@
     gap: .3em;
 }
 
-.sun-row b { color: #ffb733; }
+.sun-row b { color: var(--accent-light); }
 
 .sun-row select {
     padding: .35em .5em;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.3);
-    color: white;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background: rgba(var(--shade-rgb), 0.3);
+    color: var(--text);
     font: inherit;
 }
 
 /* Sliders in the selection orange */
 .sun-row input[type="range"] {
     width: 100%;
-    accent-color: #ff9a1a;
+    accent-color: var(--accent);
 }
 
 .sun-value { opacity: .85; }
@@ -66,27 +66,27 @@
 .compass-dial.is-disabled { cursor: default; opacity: .85; }
 /* No square focus box: keyboard focus colors the round face instead */
 .compass-dial:focus { outline: none; }
-.compass-dial:focus-visible .dial-face { stroke: #ff9a1a; stroke-width: 2.5; }
+.compass-dial:focus-visible .dial-face { stroke: var(--accent); stroke-width: 2.5; }
 
 .dial-face {
-    fill: rgba(0, 0, 0, 0.25);
-    stroke: rgba(255, 255, 255, 0.25);
+    fill: rgba(var(--shade-rgb), 0.25);
+    stroke: rgba(var(--fg-rgb), 0.25);
     stroke-width: 1.5;
 }
-.dial-tick { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; }
-.dial-tick.is-major { stroke: rgba(255, 255, 255, 0.8); stroke-width: 1.5; }
+.dial-tick { stroke: rgba(var(--fg-rgb), 0.35); stroke-width: 1; }
+.dial-tick.is-major { stroke: rgba(var(--fg-rgb), 0.8); stroke-width: 1.5; }
 
-.dial-room { fill: rgba(255, 255, 255, 0.12); stroke: rgba(255, 255, 255, 0.5); stroke-width: 1; }
-.dial-room-back { stroke: white; stroke-width: 3; stroke-linecap: round; }
+.dial-room { fill: rgba(var(--fg-rgb), 0.12); stroke: rgba(var(--fg-rgb), 0.5); stroke-width: 1; }
+.dial-room-back { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
 
 .dial-letter {
-    fill: white;
-    font: 600 11px "SUSE Mono", monospace;
+    fill: var(--text);
+    font: 600 11px var(--font);
     text-anchor: middle;
     dominant-baseline: central;
     user-select: none;
 }
-.dial-letter.is-north { fill: #ff9a1a; }
-.dial-north { fill: #ff9a1a; }
+.dial-letter.is-north { fill: var(--accent); }
+.dial-north { fill: var(--accent); }
 .dial-sun { fill: #ffd27a; filter: drop-shadow(0 0 3px rgba(255, 170, 40, 0.9)); }
 .dial-moon { fill: #eef2ff; filter: drop-shadow(0 0 3px rgba(210, 225, 255, 0.9)); }

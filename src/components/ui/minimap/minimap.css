@@ -9,9 +9,9 @@
     pointer-events: none;
 }
 
-.minimap-floor { fill: rgba(255, 255, 255, 0.12); }
-.minimap-wall { fill: rgba(255, 255, 255, 0.9); }
-.minimap-player { fill: #ff9a1a; stroke: #fff; stroke-width: .6; stroke-linejoin: round; }
+.minimap-floor { fill: rgba(var(--fg-rgb), 0.12); }
+.minimap-wall { fill: rgba(var(--fg-rgb), 0.9); }
+.minimap-player { fill: var(--accent); stroke: var(--text); stroke-width: .6; stroke-linejoin: round; }
 
 /* phones: the toolbars are hidden in the tour (ui.css), the top center holds the compass and the views */
 @media (max-width: 767px) {

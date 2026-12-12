@@ -15,13 +15,13 @@
     display: flex;
     flex-direction: column;
     gap: .7em;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 15px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6), 0 2px 6px rgba(10, 20, 60, 0.35);
-    color: white;
-    font-family: "SUSE Mono", monospace;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-lg);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--shadow-panel);
+    color: var(--text);
+    font-family: var(--font);
     font-size: .8em;
 }
 
@@ -30,42 +30,42 @@
 .underlay-error { color: #ffb0b0; line-height: 1.35; }
 
 .underlay-row { display: flex; flex-direction: column; gap: .3em; }
-.underlay-row b { color: #ff9a1a; }
-.underlay-row input[type="range"] { width: 100%; accent-color: #ff9a1a; }
+.underlay-row b { color: var(--accent); }
+.underlay-row input[type="range"] { width: 100%; accent-color: var(--accent); }
 
 /* label and field on one line */
 .underlay-number { flex-direction: row; align-items: center; justify-content: space-between; }
 .underlay-number input, .underlay-number select {
     width: 6em;
     padding: .3em .45em;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.3);
-    color: white;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background: rgba(var(--shade-rgb), 0.3);
+    color: var(--text);
     font: inherit;
     text-align: right;
 }
 
 .underlay-panel button {
     padding: .4em .6em;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.08);
-    color: white;
+    border: 1px solid var(--line-3);
+    border-radius: var(--radius);
+    background: rgba(var(--fg-rgb), 0.08);
+    color: var(--text);
     font: inherit;
     cursor: pointer;
 }
-.underlay-panel button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+.underlay-panel button:hover:not(:disabled) { background: rgba(var(--fg-rgb), 0.16); }
 .underlay-panel button:disabled { opacity: .5; cursor: default; }
-.underlay-panel .underlay-primary { background: linear-gradient(35deg, rgba(255, 183, 51, 0.9) 0%, rgba(255, 140, 0, 0.9) 70%); font-weight: 600; }
-.underlay-panel .is-danger { border-color: rgba(255, 80, 80, 0.6); color: #ff8a8a; }
+.underlay-panel .underlay-primary { background: linear-gradient(35deg, rgba(var(--accent-light-rgb), 0.9) 0%, rgba(var(--accent-deep-rgb), 0.9) 70%); font-weight: 600; }
+.underlay-panel .is-danger { border-color: rgba(255, 80, 80, 0.6); color: var(--danger); }
 
 .underlay-toggle, .underlay-actions { display: flex; gap: .4em; }
 .underlay-toggle button, .underlay-actions button { flex: 1; }
-.underlay-toggle button.is-active { background: rgba(255, 154, 26, 0.35); border-color: #ff9a1a; }
+.underlay-toggle button.is-active { background: rgba(var(--accent-rgb), 0.35); border-color: var(--accent); }
 
 /* DXF layers: one checkbox per layer, scrolls when long */
 .underlay-layers { display: flex; flex-direction: column; gap: .2em; max-height: 10em; overflow-y: auto; }
 .underlay-layers label { display: flex; align-items: center; gap: .4em; cursor: pointer; }
-.underlay-layers input { accent-color: #ff9a1a; margin: 0; }
+.underlay-layers input { accent-color: var(--accent); margin: 0; }
 .underlay-layers span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

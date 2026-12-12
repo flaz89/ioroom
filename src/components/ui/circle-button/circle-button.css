@@ -1,24 +1,22 @@
 .circleBtn {
-    border: 1px solid rgba(255,255,255,0.10);
+    border: 1px solid rgba(var(--fg-rgb),0.10);
     border-radius: 50%;
-    background: linear-gradient(35deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,0.05) 60%);
+    background: linear-gradient(35deg, rgba(var(--fg-rgb),.4) 0%, rgba(var(--fg-rgb),0.05) 60%);
     padding:.5em;
-    box-shadow:
-    0 10px 30px rgba(2,6,23,0.6),
-    0 2px 6px rgba(10,20,60,0.35);
-    color: rgba(255, 255, 255, 0.4);
+    box-shadow: var(--shadow-panel);
+    color: rgba(var(--fg-rgb), 0.4);
 }
 
 .circleBtn:not(:disabled):active {
-    color: white;
+    color: var(--text);
     scale: .8;
     box-shadow: 0 1px 5px #2d2655;
 }
 
 /* HOVER */
 .circleBtn:not(:disabled):hover {
-    background: linear-gradient(35deg, rgba(255, 255, 255, 0.4) 0%, rgba(255,255,255,0.15) 60%);
-    color: white;
+    background: linear-gradient(35deg, rgba(var(--fg-rgb), 0.4) 0%, rgba(var(--fg-rgb),0.15) 60%);
+    color: var(--text);
     cursor: pointer;
     box-shadow: 0 3px 10px #6455bb;
 }
@@ -26,9 +24,9 @@
 /* ACTIVE: open menu/panel or mode on. Same orange fill as the snap step buttons (snap-control.css) */
 .circleBtn.is-active,
 .circleBtn.is-active:not(:disabled):hover {
-    border-color: rgba(255, 255, 255, 0.25);
-    background: linear-gradient(35deg, rgba(255, 183, 51, 0.75) 0%, rgba(255, 140, 0, 0.75) 70%);
-    color: white;
+    border-color: var(--line-3);
+    background: linear-gradient(35deg, rgba(var(--accent-light-rgb), 0.75) 0%, rgba(var(--accent-deep-rgb), 0.75) 70%);
+    color: var(--text);
 }
 
 /* DISABLED */

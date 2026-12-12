@@ -20,6 +20,8 @@ const MARGIN = 4;       // meters around the project
 const CELL_SIZE = 0.5;  // meters
 const SECTION = 2;      // meters
 const GRID_DROP = 0.03; // meters below the floor plane (WebGPU grid, see below)
+// line colors from the design tokens (tokens.css: --grid-cell / --grid-section, they follow the theme)
+const cssColor = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 export default function SceneGrid({ visible: shown }) {
     const isWebGPU = useThree((state) => state.gl.isWebGPURenderer === true);
     // never in VR / AR first person: seen from inside, its thin lines shimmer and it meets the floor around the
@@ -35,6 +37,9 @@ export default function SceneGrid({ visible: shown }) {
         return { size: Math.max(MIN_SIZE, Math.ceil(extent / (2 * SECTION)) * 2 * SECTION), center: [snap(bounds.center[0]), snap(bounds.center[1])] };
     }, [level]);
     const SIZE = size;
+    const theme = useStore((state) => state.theme);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- theme: re-read the tokens when it changes
+    const [cell, section] = useMemo(() => [cssColor('--grid-cell', '#555555'), cssColor('--grid-section', '#888888')], [theme]);
     // in XR not even mounted: no grid shader to compile or keep on the headset
     if (isXR && !visible) return null;
 
@@ -45,7 +50,7 @@ export default function SceneGrid({ visible: shown }) {
         // transparent material (fully opaque look): drawn in the post-processing's overlay pass
         // (PostEffects.jsx), sharp and stable, not through SSGI / TRAA (which faded and flickered its thin lines)
         return (
-            <gridHelper args={[SIZE, SIZE / CELL_SIZE, '#888888', '#555555']} position={[center[0], -GRID_DROP, center[1]]} visible={visible}
+            <gridHelper args={[SIZE, SIZE / CELL_SIZE, section, cell]} position={[center[0], -GRID_DROP, center[1]]} visible={visible}
                 material-transparent />
         );
     }
@@ -55,10 +60,10 @@ export default function SceneGrid({ visible: shown }) {
             position={[center[0], 0, center[1]]}
             cellSize={CELL_SIZE}
             cellThickness={.5}
-            cellColor="#555555"
+            cellColor={cell}
             sectionSize={SECTION}
             sectionThickness={1}
-            sectionColor="#888888"
+            sectionColor={section}
             fadeDistance={Math.max(25, SIZE * 1.25)}
             fadeStrength={1}
             followCamera={false}

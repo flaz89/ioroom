@@ -2,13 +2,13 @@
 .room-notice {
     max-width: min(520px, calc(100vw - 140px));
     padding: .6em 1.1em;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 15px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
-    color: white;
-    font-family: "SUSE Mono", monospace;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-lg);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: 0 10px 30px rgba(var(--shadow-rgb), 0.6);
+    color: var(--text);
+    font-family: var(--font);
     font-size: .8em;
     text-align: center;
     pointer-events: none;

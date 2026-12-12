@@ -7,8 +7,8 @@
     width: 64px;
     height: 64px;
     object-fit: contain;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.85);
+    border-radius: var(--radius);
+    background: rgba(var(--fg-rgb), 0.85);
 }
 
 .model-create .model-create-check {
@@ -21,7 +21,7 @@
     width: 34px;
     height: 24px;
     padding: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
 }
 .model-create .model-create-check input[type="color"]:disabled { opacity: .35; }
 
@@ -37,7 +37,7 @@
     flex-direction: column;
     gap: .35em;
     padding-top: .45em;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 1px solid rgba(var(--fg-rgb), 0.12);
 }
 .model-create-material-name { font-weight: 600; overflow-wrap: anywhere; }
 .model-create-texture { display: flex; align-items: center; gap: .6em; opacity: .85; }
@@ -48,7 +48,7 @@
     padding: 0;
     border: none;
     background: none;
-    color: #ffb733;
+    color: var(--accent-light);
     font: inherit;
     cursor: pointer;
 }

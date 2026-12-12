@@ -10,7 +10,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(2, 6, 23, 0.45);
+    background: rgba(var(--bg-rgb), 0.45);
     pointer-events: all;
 }
 
@@ -21,13 +21,13 @@
     display: flex;
     flex-direction: column;
     gap: .6em;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 15px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6), 0 2px 6px rgba(10, 20, 60, 0.35);
-    color: white;
-    font-family: "SUSE Mono", monospace;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-lg);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--shadow-panel);
+    color: var(--text);
+    font-family: var(--font);
     font-size: .8em;
 }
 
@@ -41,10 +41,10 @@
 
 .rooms-panel button {
     padding: .35em .6em;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.2);
-    color: white;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background: rgba(var(--shade-rgb), 0.2);
+    color: var(--text);
     font: inherit;
     cursor: pointer;
 }
@@ -54,12 +54,12 @@
 
 /* Primary action: same orange as the share panel's copy button */
 .rooms-panel .rooms-new {
-    border-color: rgba(255, 255, 255, 0.25);
-    background: linear-gradient(35deg, rgba(255, 183, 51, 0.85) 0%, rgba(255, 140, 0, 0.85) 70%);
+    border-color: var(--line-3);
+    background: var(--accent-gradient);
     font-weight: 600;
 }
 
-.rooms-error { color: #ff8a8a; }
+.rooms-error { color: var(--danger); }
 .rooms-empty { opacity: .7; }
 
 .rooms-list {
@@ -77,9 +77,9 @@
     display: flex;
     flex-direction: column;
     gap: .35em;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(var(--fg-rgb), 0.1);
+    border-radius: var(--radius-md);
+    background: rgba(var(--shade-rgb), 0.15);
 }
 
 /* The environment open on this page */
@@ -101,10 +101,10 @@
 
 .rooms-name-input {
     padding: .35em .5em;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.3);
-    color: white;
+    border: 1px solid var(--line-4);
+    border-radius: var(--radius);
+    background: rgba(var(--shade-rgb), 0.3);
+    color: var(--text);
     font: inherit;
 }
 
@@ -123,6 +123,6 @@
     justify-content: flex-end;
     gap: .6em;
     padding-top: .6em;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 1px solid rgba(var(--fg-rgb), 0.12);
 }
 .rooms-panel .rooms-clean-result { flex: 1; opacity: .8; font-size: .9em; }

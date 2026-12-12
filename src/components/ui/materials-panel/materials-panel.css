@@ -15,13 +15,13 @@
     display: flex;
     flex-direction: column;
     gap: .7em;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 15px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6), 0 2px 6px rgba(10, 20, 60, 0.35);
-    color: white;
-    font-family: "SUSE Mono", monospace;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-lg);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--shadow-panel);
+    color: var(--text);
+    font-family: var(--font);
     font-size: .8em;
 }
 
@@ -47,15 +47,15 @@
     align-items: center;
     gap: .3em;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: none;
-    color: white;
+    color: var(--text);
     font: inherit;
     cursor: grab;
     touch-action: none; /* dragging a ball must not scroll the panel or zoom the page */
     user-select: none;
 }
-.materials-item:hover { border-color: rgba(255, 154, 26, 0.6); background: rgba(0, 0, 0, 0.15); }
+.materials-item:hover { border-color: rgba(var(--accent-rgb), 0.6); background: rgba(var(--shade-rgb), 0.15); }
 
 .materials-name {
     font-size: .85em;
@@ -71,7 +71,7 @@
     height: 52px;
     border-radius: 50%;
     background: #d4d4d4 center / 180%;
-    box-shadow: 0 4px 10px rgba(2, 6, 23, 0.5);
+    box-shadow: 0 4px 10px rgba(var(--shadow-rgb), 0.5);
 }
 .material-ball::after {
     content: '';
@@ -79,8 +79,8 @@
     inset: 0;
     border-radius: 50%;
     background:
-        radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.55) 0, rgba(255, 255, 255, 0) 30%),
-        radial-gradient(circle at 42% 38%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.6) 100%);
+        radial-gradient(circle at 32% 28%, rgba(var(--fg-rgb), 0.55) 0, rgba(var(--fg-rgb), 0) 30%),
+        radial-gradient(circle at 42% 38%, rgba(var(--shade-rgb), 0) 40%, rgba(var(--shade-rgb), 0.6) 100%);
 }
 
 /* Ghost ball under the pointer while dragging (never catches the pointer) */
@@ -135,14 +135,14 @@
     width: 26px;
     height: 26px;
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    border: 1px solid var(--line-3);
     border-radius: 50%;
-    background: linear-gradient(35deg, rgba(255, 183, 51, 0.85) 0%, rgba(255, 140, 0, 0.85) 70%);
-    color: white;
-    font: 600 1.3em/1 "SUSE Mono", monospace;
+    background: var(--accent-gradient);
+    color: var(--text);
+    font: 600 1.3em/1 var(--font);
     cursor: pointer;
 }
-.materials-error { color: #ff8a8a; }
+.materials-error { color: var(--danger); }
 
 /* "×" on custom materials (owner): delete, second press confirms */
 .materials-item { position: relative; }
@@ -153,8 +153,8 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: rgba(16, 20, 48, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(var(--surface-rgb), 0.85);
+    border: 1px solid var(--line-4);
     font-size: 12px;
     line-height: 16px;
     text-align: center;
@@ -167,23 +167,23 @@
     display: flex;
     gap: .3em;
     padding: .2em;
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.2);
+    border-radius: var(--radius-md);
+    background: rgba(var(--shade-rgb), 0.2);
 }
 .materials-tabs button {
     flex: 1;
     padding: .35em 0;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: none;
-    color: white;
+    color: var(--text);
     font: inherit;
     cursor: pointer;
     opacity: .75;
 }
 .materials-tabs button.is-active {
     opacity: 1;
-    background: linear-gradient(35deg, rgba(255, 183, 51, 0.85) 0%, rgba(255, 140, 0, 0.85) 70%);
+    background: var(--accent-gradient);
 }
 .materials-chips {
     display: flex;
@@ -192,15 +192,15 @@
 }
 .materials-chips button {
     padding: .2em .6em;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 999px;
+    border: 1px solid var(--line-3);
+    border-radius: var(--radius-pill);
     background: none;
-    color: white;
+    color: var(--text);
     font: inherit;
     font-size: .9em;
     cursor: pointer;
 }
-.materials-chips button.is-active { border-color: rgba(255, 154, 26, 0.9); background: rgba(255, 154, 26, 0.3); }
+.materials-chips button.is-active { border-color: rgba(var(--accent-rgb), 0.9); background: rgba(var(--accent-rgb), 0.3); }
 /* Balls area scrolls when a tab has many materials */
 .materials-panel .materials-group { max-height: 46vh; overflow-y: auto; }
 
@@ -224,8 +224,8 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: rgba(16, 20, 48, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(var(--surface-rgb), 0.85);
+    border: 1px solid var(--line-4);
     font-size: 11px;
     line-height: 16px;
     text-align: center;
@@ -242,11 +242,11 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 15px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6), 0 2px 6px rgba(10, 20, 60, 0.35);
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-lg);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--shadow-panel);
 }
 /* the color map tiled 2×2: shows how the pattern repeats */
 .material-card-preview {
@@ -265,6 +265,6 @@
 .material-card-name { font-weight: 600; font-size: 1.1em; }
 .material-card-meta { opacity: .7; }
 .material-card-price { display: flex; flex-direction: column; gap: .15em; }
-.material-card-link { color: #ffb733; text-decoration: none; }
+.material-card-link { color: var(--accent-light); text-decoration: none; }
 .material-card-link:hover { text-decoration: underline; }
 @media (max-width: 767px) { .material-card { display: none; } }

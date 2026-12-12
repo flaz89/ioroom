@@ -1,0 +1,89 @@
+/* Design tokens: the values the UI actually uses, in one place. Change a look here, not in the
+   component css. Colors with an -rgb twin are for alpha variants: rgba(var(--accent-rgb), 0.3).
+   Themes: :root = dark (default); html[data-theme="warm"] = light warm, on trial (?theme=warm, main.jsx). */
+:root {
+  /* accent (orange) */
+  --accent: #ff9a1a;
+  --accent-rgb: 255, 154, 26;
+  --accent-light: #ffb733;
+  --accent-light-rgb: 255, 183, 51;
+  --accent-deep-rgb: 255, 140, 0;
+  --accent-gradient: linear-gradient(35deg, rgba(var(--accent-light-rgb), 0.85) 0%, rgba(var(--accent-deep-rgb), 0.85) 70%);
+
+  /* foreground: text and the overlays drawn over surfaces (white highlights on the dark theme) */
+  --fg-rgb: 255, 255, 255;
+  --text: white;
+  --danger: #ff8a8a;
+
+  /* backgrounds behind the ui */
+  --scene-bg: radial-gradient(circle at bottom left, #1e1941, transparent 70%),
+              radial-gradient(circle at top right, rgba(18,12,35,1), transparent 50%),
+              linear-gradient(-35deg,#091332 0% , #080e2a 100%);
+  --bg-deep: #0a1030;             /* 2D plan background */
+  --bg-rgb: 2, 6, 23;             /* dark fields and backdrops */
+  --surface-rgb: 16, 20, 48;      /* solid panels */
+  --tint-rgb: 10, 20, 60;
+  --shade-rgb: 0, 0, 0;           /* sunken fields (inputs, wells) */
+  --shadow-rgb: 2, 6, 23;
+
+  /* glass surfaces */
+  --glass-gradient: linear-gradient(35deg, rgba(var(--fg-rgb), .2) 0%, rgba(var(--fg-rgb), 0.05) 80%);
+  --glass-blur: blur(10px);
+  --shadow-panel: 0 10px 30px rgba(var(--shadow-rgb), 0.6), 0 2px 6px rgba(10, 20, 60, 0.35);
+
+  /* hairlines (borders), faint to bold */
+  --line-1: rgba(var(--fg-rgb), 0.15);
+  --line-2: rgba(var(--fg-rgb), 0.2);
+  --line-3: rgba(var(--fg-rgb), 0.25);
+  --line-4: rgba(var(--fg-rgb), 0.3);
+
+  /* 3D floor grid (SceneGrid.jsx reads these once at mount) */
+  --grid-cell: #555555;
+  --grid-section: #888888;
+
+  /* shape */
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-md: 10px;
+  --radius-lg: 15px;
+  --radius-pill: 999px;
+
+  /* type */
+  --font: "SUSE Mono", monospace;
+}
+
+/* Light warm theme (trial): paper and sand instead of night blue, dark warm ink, softer shadows.
+   The furniture and the light become the brightest things on screen, not the background. */
+html[data-theme="warm"] {
+  --accent: #f08a0c;
+  --accent-rgb: 240, 138, 12;
+  --accent-light: #e0820a;
+  --accent-light-rgb: 255, 176, 64;
+  --accent-deep-rgb: 236, 124, 0;
+
+  --fg-rgb: 52, 42, 32;
+  --text: rgb(52, 42, 32);
+  --danger: #c2412d;
+
+  --scene-bg: radial-gradient(circle at bottom left, #e9dfd0, transparent 70%),
+              radial-gradient(circle at top right, #f7f2ea, transparent 55%),
+              linear-gradient(-35deg, #efe9df 0%, #ddd4c6 100%);
+  --bg-deep: #f4efe7;
+  --bg-rgb: 252, 248, 242;
+  --surface-rgb: 250, 246, 240;
+  --tint-rgb: 255, 252, 246;
+  --shade-rgb: 196, 176, 150;
+  --shadow-rgb: 70, 52, 32;
+
+  --glass-gradient: linear-gradient(35deg, rgba(255, 253, 249, 0.82) 0%, rgba(255, 250, 243, 0.6) 80%);
+  --glass-blur: blur(12px);
+  --shadow-panel: 0 10px 30px rgba(70, 52, 32, 0.14), 0 2px 6px rgba(70, 52, 32, 0.1);
+
+  --line-1: rgba(52, 42, 32, 0.1);
+  --line-2: rgba(52, 42, 32, 0.14);
+  --line-3: rgba(52, 42, 32, 0.18);
+  --line-4: rgba(52, 42, 32, 0.24);
+
+  --grid-cell: #cfc5b6;
+  --grid-section: #b3a693;
+}

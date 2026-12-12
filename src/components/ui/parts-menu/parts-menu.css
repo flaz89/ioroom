@@ -8,13 +8,13 @@
     flex-direction: column;
     gap: .35em;
     padding: .6em;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 15px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6), 0 2px 6px rgba(10, 20, 60, 0.35);
-    color: #fff;
-    font-family: "SUSE Mono", monospace; /* same as the materials panel */
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-lg);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--shadow-panel);
+    color: var(--text);
+    font-family: var(--font); /* same as the materials panel */
     font-size: .8em;
     pointer-events: all; /* the .ui container lets clicks through to the canvas */
 }
@@ -25,7 +25,7 @@
     column-gap: .7em;
     align-items: center;
     padding: .3em;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
 }
 .parts-menu-row .material-ball { width: 36px; height: 36px; grid-row: 1 / 3; }
 .parts-menu-label { font-weight: 600; font-size: .9em; }
@@ -33,7 +33,7 @@
 
 /* rows are buttons: reset the browser look */
 .parts-menu-row { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.parts-menu-row:hover, .parts-menu-row.is-open { background: rgba(255, 255, 255, 0.1); }
+.parts-menu-row:hover, .parts-menu-row.is-open { background: rgba(var(--fg-rgb), 0.1); }
 
 /* Picker under the open row */
 .parts-menu-picker { display: flex; flex-direction: column; gap: .4em; padding: .3em .2em .4em; }
@@ -41,15 +41,15 @@
 .parts-menu-tabs button {
     flex: 1;
     padding: .25em 0;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background: rgba(var(--fg-rgb), 0.06);
     color: inherit;
     font: inherit;
     font-size: .75em;
     cursor: pointer;
 }
-.parts-menu-tabs button.is-active { border-color: rgba(255, 154, 26, 0.9); background: rgba(255, 154, 26, 0.3); }
+.parts-menu-tabs button.is-active { border-color: rgba(var(--accent-rgb), 0.9); background: rgba(var(--accent-rgb), 0.3); }
 .parts-menu-balls { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3em; max-height: 150px; overflow-y: auto; }
 .parts-menu-ball {
     display: flex;
@@ -59,15 +59,15 @@
     width: 100%;
     padding: .25em 0;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: none;
     color: inherit;
     font: inherit;
     font-size: .65em;
     cursor: pointer;
 }
-.parts-menu-ball:hover { background: rgba(255, 255, 255, 0.1); }
-.parts-menu-ball.is-active { border-color: rgba(255, 154, 26, 0.9); }
+.parts-menu-ball:hover { background: rgba(var(--fg-rgb), 0.1); }
+.parts-menu-ball.is-active { border-color: rgba(var(--accent-rgb), 0.9); }
 .parts-menu-ball .material-ball { width: 32px; height: 32px; }
 .parts-menu-ball span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .parts-menu-custom { position: relative; }
@@ -80,7 +80,7 @@
     height: 14px;
     overflow: hidden;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(var(--fg-rgb), 0.7);
     background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
     cursor: pointer;
 }
@@ -93,13 +93,13 @@
 /* Surface menu of a room face (surface-menu/SurfaceMenu.jsx): texture rotation */
 .surface-menu-rotation { display: flex; flex-direction: column; gap: .4em; padding: .3em; }
 .surface-menu-line { display: flex; align-items: center; gap: .4em; }
-.surface-menu-line input[type="range"] { flex: 1; min-width: 0; accent-color: #ff9a1a; }
+.surface-menu-line input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); }
 .surface-menu-number {
     width: 4.2em;
     padding: .2em .3em;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-sm);
+    background: rgba(var(--fg-rgb), 0.06);
     color: inherit;
     font: inherit;
 }

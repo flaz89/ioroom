@@ -1,8 +1,8 @@
 /* Compass bar (CompassBar.jsx): game-style heading tape, glass style; placed by .top-center (ui.css) */
 .compass {
     pointer-events: none;
-    color: white;
-    font-family: "SUSE Mono", monospace;
+    color: var(--text);
+    font-family: var(--font);
 }
 
 .compass-bar {
@@ -10,11 +10,11 @@
     width: min(360px, calc(100vw - 180px));
     height: 38px; /* top lane: sun/moon; middle: labels; bottom: ticks */
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid var(--line-1);
     border-radius: 50px;
-    background: linear-gradient(35deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, 0.05) 80%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
+    background: var(--glass-gradient);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: 0 10px 30px rgba(var(--shadow-rgb), 0.6);
     /* ticks fade out towards the ends */
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
@@ -31,12 +31,12 @@
     bottom: 0;
     width: 1px;
     height: 6px;
-    background: rgba(255, 255, 255, 0.45);
+    background: rgba(var(--fg-rgb), 0.45);
 }
 
 .compass-tick.is-major {
     height: 9px;
-    background: rgba(255, 255, 255, 0.8);
+    background: rgba(var(--fg-rgb), 0.8);
 }
 
 .compass-label {
@@ -48,7 +48,7 @@
     font-weight: 600;
 }
 
-.compass-label.is-north { color: #ff9a1a; }
+.compass-label.is-north { color: var(--accent); }
 
 /* Sun on the horizon: small glowing disc in the selection orange (top lane, above the labels) */
 .compass-sun {
@@ -83,7 +83,7 @@
     height: 8px;
     margin-left: -1px;
     border-radius: 2px;
-    background: #ff9a1a;
+    background: var(--accent);
 }
 
 

@@ -64,6 +64,8 @@ export default function LeftToolBar() {
     const togglePerf = useStore((state) => state.togglePerf);
     const isWireframe = useStore((state) => state.wireframe);
     const toggleWireframe = useStore((state) => state.toggleWireframe);
+    const theme = useStore((state) => state.theme);
+    const toggleTheme = useStore((state) => state.toggleTheme);
 
     // Settings group (performance, rendering, environments, share): expanded/collapsed, per device and per page view
     const [isSettingsOpen, setSettingsOpen] = useState(false);
@@ -168,6 +170,11 @@ export default function LeftToolBar() {
                         <>
                             <CircleButton svg={performance} onClick={togglePerf} isActive={isPerfVisible} title={"Performance"}/>
                             <CircleButton text="WF" onClick={toggleWireframe} isActive={isWireframe} title={"Wireframe"}/>
+                            {/* ui theme: blue (default) / light warm, per device (tokens.css) */}
+                            <label className="theme-switch" title={theme === 'dark' ? 'Theme: blue. Click for light' : 'Theme: light. Click for blue'}>
+                                <input type="checkbox" role="switch" checked={theme === 'warm'} onChange={toggleTheme} aria-label="Light theme" />
+                                <span className="theme-switch-track"><span className="theme-switch-thumb" /></span>
+                            </label>
                             {/* render effects on / off, per device (everyone: it only changes this device's view) */}
                             <RenderPanel />
                             {/* shared rooms and sharing: owner only for now (guests must not spread new rooms) */}

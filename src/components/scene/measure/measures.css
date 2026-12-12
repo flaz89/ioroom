@@ -7,21 +7,21 @@ body.measuring canvas { cursor: crosshair; }
     gap: .3em;
     transform: translateY(2.2em);
     pointer-events: auto;
-    font-family: "SUSE Mono", monospace;
+    font-family: var(--font);
     font-size: 12px;
 }
 .measure-actions button {
     padding: .3em .7em;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 999px;
+    border: 1px solid var(--line-3);
+    border-radius: var(--radius-pill);
     background: rgba(10, 16, 32, 0.85);
-    color: white;
+    color: var(--text);
     font: inherit;
     cursor: pointer;
     white-space: nowrap;
 }
 .measure-actions button.primary {
-    border-color: rgba(255, 255, 255, 0.25);
-    background: linear-gradient(35deg, rgba(255, 183, 51, 0.9) 0%, rgba(255, 140, 0, 0.9) 70%);
+    border-color: var(--line-3);
+    background: linear-gradient(35deg, rgba(var(--accent-light-rgb), 0.9) 0%, rgba(var(--accent-deep-rgb), 0.9) 70%);
     font-weight: 600;
 }
