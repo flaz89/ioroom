@@ -339,6 +339,7 @@ function setSupport(drag, target, normal, supportPoint, anchorPoint, event) {
     drag.yaw = yawOf(target);
     drag.twistReference.copy(event.pointerQuaternion).invert();
     drag.pullOrigin.copy(_worldRay.origin);
+    drag.floating = false;
 }
 
 /*
@@ -388,12 +389,15 @@ export function startSurfaceDrag(event, target, body = target, { gridStep = 0, y
         const gap = hit.distance - Math.abs(axis.dot(_size));
         if (gap <= bestGap) { bestGap = gap; support = { normal: axis.clone().negate(), point: hit.point }; }
     }
-    if (support == null) support = { normal: new Vector3(0, 1, 0), point: new Vector3(_center.x, box.min.y, _center.z) };
+    // No support (e.g. a strip on a hidden ceiling): it slides at its own height, it never drops
+    const floating = support == null;
+    if (floating) support = { normal: new Vector3(0, 1, 0), point: new Vector3(_center.x, box.min.y, _center.z) };
 
     // ANCHOR: the grabbed point on the object (event.point), on a plane parallel to the support
     localRay(event, parent);
     const grabPoint = parent.worldToLocal(event.point.clone());
     setSupport(drag, target, support.normal, support.point, grabPoint, event);
+    drag.floating = floating;
     return drag;
 }
 
@@ -539,8 +543,9 @@ export function updateSurfaceDrag(drag, event, target, body = target, now = even
             setYaw(target, yaw);
         }
 
-        // DROP off a raised horizontal support onto the surface below
-        if (drag.supportNormal.y > HORIZONTAL_NORMAL_Y) {
+        // DROP off a raised horizontal support onto the surface below (only once the drag really
+        // started, and never for an object that had no support: it keeps its height)
+        if (drag.moved && !drag.floating && drag.supportNormal.y > HORIZONTAL_NORMAL_Y) {
             const below = surfaceBelow(target, body);
             if (below != null && below.point.y < below.box.min.y - SUPPORT_TOLERANCE) {
                 const drop = below.box.min.y - below.point.y;

@@ -62,7 +62,7 @@ export function ledGeometry(length) {
 // The strip's AREA light (three RectAreaLight, SingleObject.jsx): the diffuser's size, just in front of it,
 // turned to shine along +Z (a RectAreaLight shines along its own -Z). Luminance: a calibration knob, the same
 // at any length (a 2 m strip gives twice the light of a 1 m one).
-export const LED_AREA_INTENSITY = 200;
+export const LED_AREA_INTENSITY = 100;
 export function ledLightArea(length) {
     const size = ledLength(length) ?? LED_LENGTH.default;
     return {

@@ -87,6 +87,18 @@ const eye = new Vector3(0, 1.6, 3);
     hold(drag, target, body, eye, aim, 400);
     near(target.position.z, 0, 'still in place'); near(target.position.x, 0, 'still in place');
 }
+// No support (a strip on a hidden ceiling): a click and a real drag both keep its height
+{
+    const { board, target, body } = makeBoard();
+    board.remove(board.children[2]); // no ceiling
+    target.position.set(0, 2, 0); board.updateMatrixWorld(true);
+    const aim = new Vector3(0, 2, 0.5);
+    const drag = grab(target, body, eye, aim);
+    hold(drag, target, body, eye, aim, 400);
+    near(target.position.y, 2, 'click: still up');
+    hold(drag, target, body, eye, new Vector3(-1, 2, 0.5), 800);
+    assert.ok(target.position.x < -0.5, 'moved'); near(target.position.y, 2, 'drag: still up');
+}
 // Smoothing: a 2 mm jitter barely moves the object
 {
     const { target, body } = makeBoard();
