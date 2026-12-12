@@ -19,7 +19,8 @@ npm run build | lint | preview
 npm run deploy       # Vercel
 npm run sync:dev     # server stanze in locale (wrangler dev, localhost:8787)
 npm run sync:deploy  # server stanze su Cloudflare
-node <percorso>.check.mjs   # check di un modulo puro (accanto al modulo)
+npm run check       # tutti i check dei moduli puri (src/**/*.check.mjs, server/src/**), ~4 s
+node <percorso>.check.mjs   # un solo check
 node server/api.check.mjs   # check API (con wrangler dev e ADMIN_TOKEN=test in server/.dev.vars)
 ```
 Configurazione: `VITE_SYNC_HOST` (vedi `.env.example`, anche su Vercel); vuota = solo modalità locale.
@@ -39,7 +40,8 @@ src/
   components/builder/    editor della pianta 2D (PlanView2D) e pannelli del Builder
   store/slices/          stato Zustand per dominio
   sync/                  stanza Yjs, presenza, voce, undo (history.js)
-  plan/                  modello della pianta e import DXF/PDF (puro)
+  plan/                  modello della pianta (puro): planModel.js riesporta walls, openings, underlay,
+                         floors, roof, roofOpenings (geom = vettori); import DXF/PDF
   models/                catalogo mobili, caricamento GLB, pezzi procedurali (placca, LED)
   materials/             libreria materiali, prezzi, computo
   wiring/ iot/           linee elettriche virtuali, comandi ai dispositivi veri
@@ -69,7 +71,7 @@ docs/                    dettaglio per funzione (sotto) e piani (docs/plans/)
 | `docs/oggetti-interazioni.md` | drag sulle superfici, snap, selezione multipla e copia, tabletop, gesti XR, teletrasporto |
 
 ## Convenzioni
-- **Logica pura + check**: la matematica (pianta, geometria, drag, prezzi, …) sta in moduli senza React con un `<nome>.check.mjs` accanto (`node` lo esegue, asserzioni semplici). Un nuovo caso = una riga nel check.
+- **Logica pura + check**: la matematica (pianta, geometria, drag, prezzi, …) sta in moduli senza React con un `<nome>.check.mjs` accanto (`node` lo esegue, asserzioni semplici). Un nuovo caso = una riga nel check. `npm run check` prima di dire che un refactoring è finito.
 - **Commenti in inglese, documentazione in italiano.**
 - **Store di debug**: in sviluppo lo store è `ioroom` nella console (`store/appStore.js`); `copy(JSON.stringify(ioroom.getState().plan))` copia la pianta per riprodurre un problema in un check.
 - **Componenti funzionali React** con JSX (nessun TypeScript, solo JSDoc implicito).
