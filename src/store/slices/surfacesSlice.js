@@ -16,6 +16,10 @@ import { PLAIN_ID } from '../../materials/library';
 *   door / window part, '<opening>:handle' -> handle style id (doorModel.HANDLE_STYLES); missing = the opening's
 *   default (doorModel.handleStyle). One style for both faces of the door for now: a per-face choice would be
 *   '<opening>:handle:in|out' keys, read by doorModel.handleStyle only.
+* surfaceTransforms (saved in the environment, sync: Y.Map "surfaceTransforms", undoable like the materials): face id
+*   -> texture transform { rotation?, offset? }: rotation in degrees (-180..180, counter-clockwise seen from the
+*   front), offset = [x, y] meters the pattern moves (right, up as seen); missing = none. Per SURFACE, kept when its
+*   material changes. Room.jsx writes it into the batch's UVs (roomGeometry.mergeFaces / transformUVs).
 * priceSnapshots (saved in the environment, sync: Y.Map "prices"): material id -> its product card
 *   (price, VAT, waste, name...) FROZEN when the material is first applied in this project with a price
 *   (materials/billOfQuantities.js): later price-list changes do not alter the project's estimate.
@@ -31,6 +35,7 @@ function withPrice(state, surfaces, materialId) {
 export const createSurfacesSlice = (set) => ({
     surfaces: {},
     partStyles: {},
+    surfaceTransforms: {},
     materialDrag: null,
     priceSnapshots: {},
 
@@ -79,6 +84,20 @@ export const createSurfacesSlice = (set) => ({
         else partStyles[`${openingId}:${part}`] = style;
         return { partStyles };
     }),
+
+    // Changes a face's texture transform (surface menu: ui/surface-menu/SurfaceMenu.jsx), e.g. { rotation: 90 } or
+    // { offset: [0.15, 0] }; zero fields are dropped, nothing left = key removed
+    setSurfaceTransform: (surfaceId, patch) => set((state) => {
+        const { rotation, offset } = { ...state.surfaceTransforms[surfaceId], ...patch };
+        const next = { ...(rotation ? { rotation } : {}), ...(offset?.some(Boolean) ? { offset } : {}) };
+        const surfaceTransforms = { ...state.surfaceTransforms };
+        if (Object.keys(next).length === 0) delete surfaceTransforms[surfaceId];
+        else surfaceTransforms[surfaceId] = next;
+        return { surfaceTransforms };
+    }),
+
+    // Replaces the transforms with the room's (sync/roomSync.js: all values, removed keys included)
+    setSurfaceTransforms: (surfaceTransforms) => set({ surfaceTransforms }),
 
     // Replaces the part styles with the room's (sync/roomSync.js: all values, removed keys included)
     setPartStyles: (partStyles) => set({ partStyles }),

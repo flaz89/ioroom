@@ -218,6 +218,13 @@ export function connectRoom(room) {
         write: (values) => useStore.getState().setPartStyles(values)
     });
 
+    // texture rotation / offset of the room faces (store surfaceTransforms), undoable like the materials
+    const unbindTransforms = bindFieldMap(doc, provider, {
+        name: 'surfaceTransforms',
+        read: (state) => state.surfaceTransforms,
+        write: (values) => useStore.getState().setSurfaceTransforms(values)
+    });
+
     const unbindPlan = bindFieldMap(doc, provider, {
         name: 'plan',
         read: (state) => state.plan,
@@ -271,6 +278,7 @@ export function connectRoom(room) {
         unbindSun();
         unbindSurfaces();
         unbindPartStyles();
+        unbindTransforms();
         unbindObjects();
         unbindNotes();
         unbindMeasures();

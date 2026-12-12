@@ -36,6 +36,8 @@
 * partsMenu: the DESIGNER's parts menu of a door / window (components/ui/parts-menu/PartsMenu.jsx), opened by a
 *   right click on it (Openings3D.jsx): { openingId, x, y } (x, y = the click in screen px), null = closed.
 *   Per device, never synced; closed when switching mode.
+* surfaceMenu: the same for a room FACE (components/ui/surface-menu/SurfaceMenu.jsx, right click in Room.jsx):
+*   { surfaceId, x, y }, null = closed.
 * Not to be confused with view.mode (viewSlice.js: 'life' / 'tabletop' presentation in XR).
 */
 
@@ -98,6 +100,8 @@ export const createWorkspaceSlice = (set, get) => ({
 
     partsMenu: null,
     setPartsMenu: (partsMenu) => set({ partsMenu }),
+    surfaceMenu: null,
+    setSurfaceMenu: (surfaceMenu) => set({ surfaceMenu }),
 
     selectedFloorId: null,
     setSelectedFloorId: (selectedFloorId) => set({ selectedFloorId, selectedRoofHole: null, roofHoleDrawing: null }),
@@ -153,7 +157,7 @@ export const createWorkspaceSlice = (set, get) => ({
         }
         if (workspace === 'tour' && EDIT_PANELS.includes(get().openPanel)) get().closePanel();
         if (workspace !== 'builder' && get().openPanel === 'underlay') get().closePanel(); // builder-only panel
-        set({ workspace, selectedWallIds: [], selectedOpening: null, underlayTool: null, partsMenu: null, placingStart: false });
+        set({ workspace, selectedWallIds: [], selectedOpening: null, underlayTool: null, partsMenu: null, surfaceMenu: null, placingStart: false });
     }
 });
 

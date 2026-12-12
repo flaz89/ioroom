@@ -13,6 +13,7 @@ import RoomNotice from './components/ui/room-notice/RoomNotice';
 import CompassBar from './components/ui/compass/CompassBar';
 import NoteModal from './components/ui/note-modal/NoteModal';
 import PartsMenu from './components/ui/parts-menu/PartsMenu';
+import SurfaceMenu from './components/ui/surface-menu/SurfaceMenu';
 import ObjectCard from './components/ui/object-card/ObjectCard';
 import WorkspaceSwitch, { TourViewSwitch } from './components/ui/workspace-switch/WorkspaceSwitch';
 import WalkJoystick from './components/ui/walk-joystick/WalkJoystick';
@@ -87,6 +88,7 @@ export default function App() {
           </div>
           <NoteModal/>
           <PartsMenu/>
+          <SurfaceMenu/>
           <WalkJoystick/>
           <Minimap/>
           {/* bottom center (provisional), stacked upwards: performance stats (when open), grid scale of the

@@ -15,7 +15,7 @@ import SurfaceMesh from './SurfaceMesh';
 import UnderlayPlane from './UnderlayPlane';
 import Openings3D from './Openings3D';
 import { isStillClick, recordPress } from './builderClick';
-import { mergeFaces, spherecastFaces, surfaceIdAt } from './roomGeometry';
+import { faceOutline, mergeFaces, spherecastFaces, surfaceIdAt } from './roomGeometry';
 import { polygonGeometry, roomFaces } from './roomLayout';
 import { useStore } from '../../../../store/appStore';
 import { PLAIN_ID } from '../../../../materials/library';
@@ -109,6 +109,24 @@ function onBuilderClick(event) {
     event.stopPropagation();
     state.setSelectedWallId(surfaceId.includes(':') ? surfaceId.split(':')[0] : null);
 }
+
+/*
+* SURFACE MENU (DESIGNER, mouse only): a right click on a face (wall side, floor, ceiling) opens its menu at the
+* cursor (store surfaceMenu, ui/surface-menu/SurfaceMenu.jsx: texture rotation). pmndrs emits 'contextmenu' on the
+* release of a short press, so a right-drag pan never opens it; doors / windows stop it for their parts menu.
+*/
+function onRoomContextMenu(event) {
+    const state = useStore.getState();
+    const native = event.nativeEvent;
+    if (state.workspace !== 'designer' || native?.pointerType !== 'mouse' || state.measures.active || state.notes.placing || !isStillClick(event)) return;
+    const surfaceId = faceOf(event);
+    if (surfaceId == null) return;
+    event.stopPropagation();
+    state.setSurfaceMenu({ surfaceId, x: native.clientX, y: native.clientY });
+}
+
+const OUTLINE_MATERIAL = new THREE.MeshBasicMaterial({ color: '#ff9a1a', toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const noRaycast = () => {};
 
 // Marks the room for post-it placing (components/scene/notes/Notes.jsx): its surfaces take notes.
 const ROOM_USER_DATA = { isRoom: true };
@@ -228,6 +246,8 @@ export default function Room() {
     // Material of each face: saved, or previewed while a material is dragged over it
     const surfaces = useStore((state) => state.surfaces);
     const drag = useStore((state) => state.materialDrag);
+    const transforms = useStore((state) => state.surfaceTransforms);
+    const menuSurfaceId = useStore((state) => state.surfaceMenu?.surfaceId); // outlined while its menu is open
     // Builder: selected wall (orange tint) and wall under the mouse (light tint + hand cursor)
     const isBuilder = useStore((state) => state.workspace === 'builder');
     const selectedWallIds = useStore((state) => (state.workspace === 'builder' ? state.selectedWallIds : NO_WALLS));
@@ -265,14 +285,20 @@ export default function Room() {
             groups.get(key).faces.push(face);
         }
         return [...groups.values()].map((group) => {
-            const { geometry, faceRanges } = mergeFaces(group.faces);
+            // texture rotation / offset per face: written into the merged copy's UVs (roomGeometry.mergeFaces)
+            const { geometry, faceRanges } = mergeFaces(group.faces.map((face) => (transforms[face.surfaceId] ? { ...face, uvTransform: transforms[face.surfaceId] } : face)));
             return { ...group, geometry, spherecast: spherecastFaces(faceRanges), userData: { faceRanges, ...(group.vertical ? { surface: 'wall' } : {}) } };
         });
-    }, [faces, surfaces, drag, selectedWallIds, hoveredWallId]);
+    }, [faces, surfaces, transforms, drag, selectedWallIds, hoveredWallId]);
     useEffect(() => () => batches.forEach((batch) => batch.geometry.dispose()), [batches]);
+    // The face whose surface menu is open: an orange OUTLINE along its contour (roomGeometry.faceOutline), not a
+    // tint, so the texture and how it rotates / moves stay readable
+    const outline = useMemo(() => (menuSurfaceId == null ? null
+        : faceOutline(faces.filter((face) => face.surfaceId === menuSurfaceId).map((face) => face.geometry))), [faces, menuSurfaceId]);
+    useEffect(() => () => outline?.dispose(), [outline]);
 
     return (
-        <group ref={roomRef} userData={ROOM_USER_DATA} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave} onPointerUp={onDragDrop} onPointerDown={onBuilderPress} onClick={onBuilderClick}>
+        <group ref={roomRef} userData={ROOM_USER_DATA} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave} onPointerUp={onDragDrop} onPointerDown={onBuilderPress} onClick={onBuilderClick} onContextMenu={onRoomContextMenu}>
             {/* ------------- FLOOR + WALLS: one mesh per material batch ------------------ */}
             {batches.map((batch) => (
                 <SurfaceMesh
@@ -289,6 +315,8 @@ export default function Room() {
                     receiveShadow
                 />
             ))}
+
+            {outline && <mesh geometry={outline} material={OUTLINE_MATERIAL} raycast={noRaycast} renderOrder={1} />}
 
             {/* ------------- DOORS: frame, leaves, handles (Openings3D.jsx) ------------------ */}
             <Openings3D level={level} />

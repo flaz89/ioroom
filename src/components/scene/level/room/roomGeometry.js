@@ -1,4 +1,4 @@
-import { Matrix4, PlaneGeometry, Triangle, Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Matrix4, PlaneGeometry, Triangle, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /*
@@ -69,6 +69,24 @@ export function floorGeometry(x, z) {
 * Returns { geometry, faceRanges: [{ start, end, surfaceId, box, normal }] }: triangle index ranges (end
 * excluded), plus each face's local bounding box and normal (for spherecastFaces).
 */
+/*
+* TEXTURE TRANSFORM of a face (store surfaceTransforms): face.uvTransform = { rotation, offset }. rotation = degrees,
+* counter-clockwise seen from the front (u right, v up); offset = [x, y] meters the pattern MOVES, right and up as
+* seen from the front (floors: +x and -z), whatever the rotation. Written into the MERGED copy's uv (never the face's
+* own geometry, shared by the room), so materials stay shared and batched. Rotation around the UV origin (the world
+* origin along the face axes): faces with the same transform keep their pattern continuous. uv1 (baked AO / LED
+* atlas) is untouched.
+*/
+export function transformUVs(uv, first, count, { rotation = 0, offset = [0, 0] }) {
+    const a = (-rotation * Math.PI) / 180; // the texture turns by +rotation = the UVs by -rotation
+    const cos = Math.cos(a), sin = Math.sin(a);
+    for (let i = first; i < first + count; i++) {
+        const u = uv.getX(i) - offset[0], v = uv.getY(i) - offset[1]; // pattern moved by +offset = UVs by -offset
+        uv.setXY(i, u * cos - v * sin, u * sin + v * cos);
+    }
+    uv.needsUpdate = true;
+}
+
 export function mergeFaces(faces) {
     const faceRanges = [];
     let start = 0;
@@ -84,7 +102,58 @@ export function mergeFaces(faces) {
         });
         start += triangles;
     }
-    return { geometry: mergeGeometries(faces.map((face) => face.geometry)), faceRanges };
+    const geometry = mergeGeometries(faces.map((face) => face.geometry)); // new attribute arrays: safe to edit
+    let vertex = 0;
+    for (const face of faces) {
+        const count = face.geometry.attributes.position.count;
+        if (face.uvTransform) transformUVs(geometry.attributes.uv, vertex, count, face.uvTransform);
+        vertex += count;
+    }
+    return { geometry, faceRanges };
+}
+
+/*
+* OUTLINE of faces (surface menu: the face being edited, Room.jsx): a flat ribbon `width` meters wide along every
+* BOUNDARY edge (an edge of one triangle only: the face's contour and its holes), on the face's own plane INSIDE
+* the contour, lifted `lift` meters along the normal. Edges are matched by position (mm), so split vertices (uv
+* seams) do not count as boundaries. Triangles are counter-clockwise seen from the front: inside = normal x edge.
+* A plain mesh (any material, WebGL and WebGPU: no fat-line shader). Returns a non-indexed geometry, positions only.
+*/
+const _a = new Vector3(), _b = new Vector3(), _n = new Vector3(), _in = new Vector3();
+export function faceOutline(geometries, width = 0.04, lift = 0.003) {
+    const out = [];
+    for (const geometry of geometries) {
+        const position = geometry.attributes.position;
+        const index = geometry.index;
+        const vertex = (t, k) => (index ? index.getX(3 * t + k) : 3 * t + k);
+        const key = (i) => `${Math.round(position.getX(i) * 1000)},${Math.round(position.getY(i) * 1000)},${Math.round(position.getZ(i) * 1000)}`;
+        const edges = new Map(); // undirected key -> { count, a, b, t }
+        const triangles = (index ? index.count : position.count) / 3;
+        for (let t = 0; t < triangles; t++) {
+            for (let k = 0; k < 3; k++) {
+                const a = vertex(t, k), b = vertex(t, (k + 1) % 3);
+                const ka = key(a), kb = key(b);
+                if (ka === kb) continue;
+                const id = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+                const edge = edges.get(id);
+                if (edge) edge.count++;
+                else edges.set(id, { count: 1, a, b, t });
+            }
+        }
+        for (const { count, a, b, t } of edges.values()) {
+            if (count !== 1) continue;
+            const tri = new Triangle().setFromAttributeAndIndices(position, vertex(t, 0), vertex(t, 1), vertex(t, 2));
+            tri.getNormal(_n);
+            _a.fromBufferAttribute(position, a).addScaledVector(_n, lift);
+            _b.fromBufferAttribute(position, b).addScaledVector(_n, lift);
+            _in.subVectors(_b, _a).normalize().cross(_n).negate().multiplyScalar(width); // n x d: inside
+            const c = _b.clone().add(_in), d = _a.clone().add(_in);
+            out.push(..._a.toArray(), ..._b.toArray(), ...c.toArray(), ..._a.toArray(), ...c.toArray(), ...d.toArray());
+        }
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(out, 3));
+    return geometry;
 }
 
 // Surface id of the triangle `faceIndex` (raycast hit.faceIndex) of a merged geometry; null if outside

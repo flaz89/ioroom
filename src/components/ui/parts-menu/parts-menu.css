@@ -89,3 +89,20 @@
 /* handle type chips (above the handle's materials): wrap when there are many */
 .parts-menu-types { flex-wrap: wrap; padding: .3em .2em 0; }
 .parts-menu-types button { flex: 1 0 auto; padding: .25em .4em; }
+
+/* Surface menu of a room face (surface-menu/SurfaceMenu.jsx): texture rotation */
+.surface-menu-rotation { display: flex; flex-direction: column; gap: .4em; padding: .3em; }
+.surface-menu-line { display: flex; align-items: center; gap: .4em; }
+.surface-menu-line input[type="range"] { flex: 1; min-width: 0; accent-color: #ff9a1a; }
+.surface-menu-number {
+    width: 4.2em;
+    padding: .2em .3em;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    color: inherit;
+    font: inherit;
+}
+.surface-menu-chips button { flex: 1 0 auto; padding: .25em .4em; }
+.surface-menu-axis { display: flex; align-items: center; gap: .3em; }
+.surface-menu-axis .surface-menu-number { width: 3.8em; }

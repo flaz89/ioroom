@@ -2,7 +2,7 @@
 // Every face must point outwards and carry UVs = its position in meters along the face axes.
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
-import { boxFaces, floorGeometry, mergeFaces, spherecastFaces, surfaceIdAt } from './roomGeometry.js';
+import { boxFaces, faceOutline, floorGeometry, mergeFaces, spherecastFaces, surfaceIdAt } from './roomGeometry.js';
 import { Mesh, PlaneGeometry, Raycaster, Sphere } from 'three';
 
 const close = (a, b) => Math.abs(a - b) < 1e-6;
@@ -57,5 +57,53 @@ assert.equal(surfaceIdAt(merged.faceRanges, hit.faceIndex), 'wall:inner');
     assert.ok(merged.faceRanges[0].box.containsPoint(new Vector3(3, 1.5, 0)));
     assert.equal(cast(3, 1.5).length, 0);
     assert.equal(cast(3, 2.47).length, 1); // touching the slope (2.5 m high there): still a hit
+}
+{
+    // texture rotation: only the rotated face's uv change, in the merged copy; 90° = a texel on the right (u)
+    // shows up (v): the UVs turn by -90°, (u, v) -> (v, -u)
+    const a = floorGeometry(2, 2), b = floorGeometry(2, 2);
+    const before = Array.from(a.attributes.uv.array);
+    const merged = mergeFaces([{ geometry: a, surfaceId: 'a' }, { geometry: b, surfaceId: 'b', uvTransform: { rotation: 90 } }]);
+    const uv = merged.geometry.attributes.uv, n = a.attributes.position.count;
+    assert.deepEqual(Array.from(a.attributes.uv.array), before); // the face's own geometry untouched
+    assert.deepEqual(Array.from(b.attributes.uv.array), before);
+    for (let i = 0; i < n; i++) {
+        assert.ok(close(uv.getX(i), before[2 * i]) && close(uv.getY(i), before[2 * i + 1]), 'unrotated face');
+        assert.ok(close(uv.getX(n + i), before[2 * i + 1]) && close(uv.getY(n + i), -before[2 * i]), `90°: ${uv.getX(n + i)},${uv.getY(n + i)}`);
+    }
+    // any angle keeps distances (no stretching): 1 m apart stays 1 unit apart
+    const c = floorGeometry(1, 1);
+    const one = mergeFaces([{ geometry: c, surfaceId: 'c', uvTransform: { rotation: 33 } }]).geometry.attributes.uv;
+    const d = (i, j) => Math.hypot(one.getX(i) - one.getX(j), one.getY(i) - one.getY(j));
+    assert.ok(close(d(0, 1), 1) && close(d(0, 3), Math.SQRT2));
+}
+{
+    // offset: the pattern moves right / up as seen, also when rotated. A texel at uv (0, 0) (seen at the origin without
+    // a transform) must be seen at the offset point: the vertex there gets uv (0, 0)
+    const at = (rotation, offset, point) => {
+        const g = floorGeometry(4, 4); // py face: u = x, v = -z
+        const uv = mergeFaces([{ geometry: g, surfaceId: 'f', uvTransform: { rotation, offset } }]).geometry.attributes.uv;
+        const pos = g.attributes.position;
+        for (let i = 0; i < pos.count; i++) if (close(pos.getX(i), point[0]) && close(-pos.getZ(i), point[1])) return [uv.getX(i), uv.getY(i)];
+        throw new Error('no vertex there');
+    };
+    for (const rotation of [0, 90, 30]) {
+        const [u, v] = at(rotation, [2, -2], [2, -2]); // a corner of the 4 x 4 floor (x = 2, z = 2)
+        assert.ok(close(u, 0) && close(v, 0), `rotation ${rotation}: ${u},${v}`);
+    }
+}
+{
+    // outline: a 2 x 2 floor (2 triangles, the diagonal is shared) = 4 boundary ribbons, inside the square, lifted
+    const ribbon = faceOutline([floorGeometry(2, 2)], 0.1, 0.003).attributes.position;
+    assert.equal(ribbon.count, 4 * 6);
+    for (let i = 0; i < ribbon.count; i++) {
+        assert.ok(Math.abs(ribbon.getX(i)) <= 1 + 1e-6 && Math.abs(ribbon.getZ(i)) <= 1 + 1e-6, 'inside the face');
+        assert.ok(close(ribbon.getY(i), 0.003), 'lifted along the normal');
+        // every ribbon point is within 10 cm of the border
+        assert.ok(Math.min(1 - Math.abs(ribbon.getX(i)), 1 - Math.abs(ribbon.getZ(i))) <= 0.1 + 1e-6, 'near the border');
+    }
+    // a wall face (vertical, other orientation): still inside, along its normal
+    const side = faceOutline([boxFaces([0, 1, 0], [0.2, 2, 4]).px], 0.1).attributes.position;
+    for (let i = 0; i < side.count; i++) assert.ok(close(side.getX(i), 0.103) && side.getY(i) >= -1e-6 && side.getY(i) <= 2 + 1e-6, 'wall ribbon');
 }
 console.log('roomGeometry: ok');
