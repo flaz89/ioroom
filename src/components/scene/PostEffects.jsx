@@ -5,6 +5,8 @@ import { pass, mrt, output, normalView, diffuseColor, metalness, roughness, velo
 import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
+import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
+import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { useStore } from '../../store/appStore';
 import './perf/viewportTextureLeakFix'; // three r186: glass screen copies freed with their render targets
@@ -125,10 +127,19 @@ export default function PostEffects() {
             let ao = giPass.getAONode();
             let gi = giPass.getGINode();
             if (isDenoise) {
-                // edge-aware spatial denoise (depth + normals keep edges sharp): the raw SSGI is noisiest where
-                // it is the only light (shadowed areas). Two extra full-screen passes.
+                // GI: temporal reprojection + recurrent denoise, the chain of the Lumen reference (14/12). A spatial
+                // filter alone (the previous version) turned the grain into crawling blotches: the SSGI pattern
+                // rotates every frame, so it must be accumulated over frames FIRST. The reprojection reads its
+                // history from the denoiser's output (feedback loop); the denoiser filters edge-aware (depth,
+                // packed normals) and stops at AO edges (AO in the alpha of the raw input).
+                // Their alpha is a frame weight, not AO: AO gets its own spatial denoise.
+                const giAo = vec4(gi.rgb, ao.r);
+                const temporal = own(temporalReproject(giAo, depth, packedNormal, motion, camera, { mode: 'diffuse', accumulate: false }));
+                const denoised = own(recurrentDenoise(temporal, camera, { depth, normal: packedNormal, raw: temporal.beautyNode, mode: 'diffuse', accumulate: true }));
+                denoised.alphaSource = 'ao';
+                temporal.setHistoryTexture(denoised);
+                gi = denoised;
                 ao = own(denoise(ao, depth, normal, camera)).r;
-                gi = own(denoise(gi, depth, normal, camera));
             }
             // AO darkens the BOUNCED light too, not only the direct + environment light: a shadowed room is lit
             // almost only by the bounce, so with `lit * AO + albedo * GI` the AO had nothing to darken and the

@@ -23,7 +23,7 @@ const LOOK_SLIDERS = [
 // `needs`: another setting this one only works with (shown disabled otherwise).
 const ROWS = [
     { key: 'ssgi', label: 'Global illumination', hint: 'SSGI: indirect light and ambient occlusion, every frame' },
-    { key: 'denoise', label: 'Denoise GI', hint: 'Experimental: smooths the GI grain, can flicker', needs: 'ssgi' },
+    { key: 'denoise', label: 'Denoise GI', hint: 'Smooths the GI grain (temporal + spatial denoise)', needs: 'ssgi' },
     { key: 'ssr', label: 'Reflections', hint: 'SSR: glossy surfaces reflect what is on screen' },
     { key: 'lightProbes', label: 'Light probes', hint: 'Experimental: baked GI, rebuilt after each change' }
 ];

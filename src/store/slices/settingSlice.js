@@ -7,8 +7,8 @@ export const ROTATION_SNAP_STEPS = [1, 5, 15, 45, 90]; // degrees
 * want different settings), never synced with the room.
 * - ssgi: screen-space GI + AO (components/scene/PostEffects.jsx, with TRAA)
 * - ssr: screen-space reflections (PostEffects.jsx)
-* - denoise: spatial denoise of the SSGI (PostEffects.jsx); off by default: before TRAA it turns the fine
-*   grain into crawling blotches, it needs a temporal reprojection first
+* - denoise: SSGI denoise (PostEffects.jsx): GI through temporal reprojection + recurrent denoise (the chain of
+*   the Lumen reference, 14/12), AO through a spatial denoise; off by default until its cost is measured
 * - lightProbes: baked diffuse GI from a light probe grid (components/light/LightProbes.jsx); off by
 *   default, kept for VR later
 * - ssgiQuality: SSGI sample preset (SSGI_QUALITIES)
