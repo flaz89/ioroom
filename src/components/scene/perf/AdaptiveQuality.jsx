@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useStore } from '../../../store/appStore';
-import { autoLadder, autoStepIndex } from '../../../store/slices/settingSlice';
+import { autoLadder, autoStepIndex, isRendering } from '../../../store/slices/settingSlice';
 
 // Calibration knobs
 const MIN_FPS = 30;           // minimum frame rate (Flavio's rule): below it, Auto steps down
@@ -51,6 +51,7 @@ export default function AdaptiveQuality() {
         const fps = 1000 / sorted[Math.floor(sorted.length / 2)];
 
         const store = useStore.getState();
+        if (isRendering(store)) return; // tour rendering: the best look, whatever the frame rate
         const ladder = autoLadder(store.settings);
         const index = autoStepIndex(store.settings, store.autoDpr);
         const key = (i) => String(ladder[i]);

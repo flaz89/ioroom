@@ -16,6 +16,10 @@ const TOUR_VIEWS = [
     { id: 'first', icon: svg.firstPerson, label: 'First person', title: 'First person: WASD / arrows to walk, hold the left button and drag to look around' }
 ];
 
+// RENDERING button of the tour: desktop flat screen only (fine pointer, wide screen; not phones / tablets, and
+// XR hides the page anyway) and only on the WebGPU renderer, where the effects run (PostEffects.jsx)
+const isDesktop = typeof window !== 'undefined' && window.matchMedia('(pointer: fine) and (min-width: 768px)').matches;
+
 const MODES = [
     { id: 'builder', label: 'Builder', title: 'Build the environment: floor plan, walls' },
     { id: 'designer', label: 'Designer', title: 'Furnish the environment: materials, furniture, notes' },
@@ -51,6 +55,8 @@ export default function WorkspaceSwitch() {
 * Next to them: in first / third person the MINIMAP toggle (everyone, store minimapOpen); admin only and in the
 * orbit view, the PLAYER START tool (store placingStart,
 * scene/level/PlayerStart.jsx). It prepares the visit for everyone (saved in the plan), so guests never see it.
+* Last, desktop only (isDesktop, WebGPU): RENDERING on / off (store tourRendering, settingSlice.js isRendering):
+* the best look for showing the environment, per device, off again when leaving the tour.
 */
 export function TourViewSwitch({ className }) {
     const isTour = useStore((state) => state.workspace === 'tour');
@@ -60,6 +66,9 @@ export function TourViewSwitch({ className }) {
     const setPlacingStart = useStore((state) => state.setPlacingStart);
     const isMinimapOpen = useStore((state) => state.minimapOpen);
     const toggleMinimap = useStore((state) => state.toggleMinimap);
+    const isRendering = useStore((state) => state.tourRendering);
+    const toggleRendering = useStore((state) => state.toggleTourRendering);
+    const isWebGPU = useStore((state) => state.renderer.readyBackend === 'webgpu');
     if (!isTour) return null;
     return (
         <>
@@ -79,6 +88,14 @@ export function TourViewSwitch({ className }) {
                     <button className={isMinimapOpen ? 'has-icon is-active' : 'has-icon'} aria-pressed={isMinimapOpen}
                         aria-label="Map" title={isMinimapOpen ? 'Hide the map' : 'Show the map'} onClick={toggleMinimap}>
                         {svg.map}
+                    </button>
+                </div>
+            )}
+            {isDesktop && isWebGPU && (
+                <div className={`workspace-switch ${className}`}>
+                    <button className={isRendering ? 'is-active' : undefined} aria-pressed={isRendering} onClick={toggleRendering}
+                        title={isRendering ? 'Back to the usual quality' : 'Rendering: best quality (full GI, denoise, full resolution) to show the environment'}>
+                        Rendering
                     </button>
                 </div>
             )}

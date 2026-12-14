@@ -53,6 +53,10 @@ export const createWorkspaceSlice = (set, get) => ({
     // minimap of the first / third person views (ui/minimap/Minimap.jsx), on by default, per device
     minimapOpen: true,
     toggleMinimap: () => set((state) => ({ minimapOpen: !state.minimapOpen })),
+    // RENDERING of the tour on desktop (settingSlice.js isRendering / renderSetting, button in WorkspaceSwitch.jsx),
+    // off again when leaving the tour
+    tourRendering: false,
+    toggleTourRendering: () => set((state) => ({ tourRendering: !state.tourRendering })),
     setTourView: (tourView) => set((state) => ({ tourView, placingStart: tourView === 'orbit' && state.placingStart })),
 
     // PLAYER START tool of the tour's orbit view, admin (level/PlayerStart.jsx, button in WorkspaceSwitch.jsx): press on the floor = where, drag = which way.
@@ -157,7 +161,7 @@ export const createWorkspaceSlice = (set, get) => ({
         }
         if (workspace === 'tour' && EDIT_PANELS.includes(get().openPanel)) get().closePanel();
         if (workspace !== 'builder' && get().openPanel === 'underlay') get().closePanel(); // builder-only panel
-        set({ workspace, selectedWallIds: [], selectedOpening: null, underlayTool: null, partsMenu: null, surfaceMenu: null, placingStart: false });
+        set({ workspace, selectedWallIds: [], selectedOpening: null, underlayTool: null, partsMenu: null, surfaceMenu: null, placingStart: false, tourRendering: false });
     }
 });
 

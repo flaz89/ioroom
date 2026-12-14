@@ -54,6 +54,15 @@ const PRESET_ORDER = Object.keys(QUALITY_PRESETS); // cheapest first
 const AUTO_START = 'ultra';
 export const RENDER_PRESET_CHOICES = ['auto', ...PRESET_ORDER, 'custom'];
 
+// TOUR RENDERING (14/12, button of the tour on desktop, WorkspaceSwitch.jsx; store tourRendering): the best
+// real-time look whatever the preset and Auto say: Ultra + GI denoise at full resolution, Auto paused
+// (AdaptiveQuality.jsx). The saved settings are not touched. First step of the "Rendering" of the tour, where
+// the baked / path-traced lighting will plug in later (Flavio, 14/12).
+export const RENDERING_VALUES = { ...QUALITY_PRESETS.ultra.values, denoise: true };
+export const isRendering = (state) => state.tourRendering && state.workspace === 'tour';
+// An effect setting as the scene must use it (rendering overrides the effect switches only, not the intensities)
+export const renderSetting = (state, key) => (isRendering(state) && key in RENDERING_VALUES ? RENDERING_VALUES[key] : state.settings[key]);
+
 // RESOLUTION (canvas pixel ratio): 'auto' follows the frame rate (stepAuto), or forced by the user.
 // Never above the screen's own ratio, and at most 2 (screen-space effects cost per pixel).
 export const MAX_DPR = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);

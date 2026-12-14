@@ -10,7 +10,7 @@ import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { useStore } from '../../store/appStore';
 import './perf/viewportTextureLeakFix'; // three r186: glass screen copies freed with their render targets
-import { SSGI_QUALITIES } from '../../store/slices/settingSlice';
+import { SSGI_QUALITIES, renderSetting } from '../../store/slices/settingSlice';
 
 // SSGI sampling radius in meters (three.js default 12, sized for big scenes). Indoors light bounces over a
 // few meters; a big radius also COSTS more the closer the camera gets: projected on screen it spans more
@@ -62,9 +62,9 @@ export default function PostEffects() {
     const gl = useThree((state) => state.gl);
     const scene = useThree((state) => state.scene);
     const camera = useThree((state) => state.camera);
-    const isSsgi = useStore((state) => state.settings.ssgi);
-    const isSsr = useStore((state) => state.settings.ssr);
-    const isDenoise = useStore((state) => state.settings.denoise);
+    const isSsgi = useStore((state) => renderSetting(state, 'ssgi'));
+    const isSsr = useStore((state) => renderSetting(state, 'ssr'));
+    const isDenoise = useStore((state) => renderSetting(state, 'denoise'));
 
     // The overlay pass draws with a COPY of the camera, synced every frame before the pipeline renders: TRAA
     // jitters the real camera by a sub-pixel offset during the pipeline, and overlays are not accumulated by
@@ -214,7 +214,7 @@ export default function PostEffects() {
     const ssrPass = effects?.ssrPass ?? null;
 
     // live knobs: uniforms only, no rebuild
-    const ssgiQuality = useStore((state) => state.settings.ssgiQuality);
+    const ssgiQuality = useStore((state) => renderSetting(state, 'ssgiQuality'));
     const giIntensity = useStore((state) => state.settings.giIntensity);
     const aoIntensity = useStore((state) => state.settings.aoIntensity);
     const ssrIntensity = useStore((state) => state.settings.ssrIntensity);

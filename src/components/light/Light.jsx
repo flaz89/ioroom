@@ -3,6 +3,7 @@ import { Object3D, Vector3 } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useXR } from '@react-three/xr';
 import { useStore } from '../../store/appStore';
+import { renderSetting } from '../../store/slices/settingSlice';
 import { sunLighting } from '../scene/sun/sunLighting';
 import SunArc from '../scene/sun/SunArc';
 import LightProbes from './LightProbes';
@@ -84,7 +85,7 @@ export default function Light() {
     // light probes: WebGPU only for now (the WebGL / XR version comes later)
     const isWebGPU = useThree((state) => state.gl.isWebGPURenderer === true);
     const hasProbes = useStore((state) => state.settings.lightProbes) && isWebGPU;
-    const hasSsgi = useStore((state) => state.settings.ssgi) && isWebGPU; // PostEffects.jsx (Scene.jsx)
+    const hasSsgi = useStore((state) => renderSetting(state, 'ssgi')) && isWebGPU; // PostEffects.jsx (Scene.jsx)
     // look of the environment (store look, shared): environment multiplier and exposure, chosen by the owner
     const look = useStore((state) => state.look);
     const gl = useThree((state) => state.gl);

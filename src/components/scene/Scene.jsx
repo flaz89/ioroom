@@ -7,7 +7,7 @@ import { Canvas } from "@react-three/fiber";
 import { CameraControls } from '@react-three/drei';
 import AdaptiveQuality from './perf/AdaptiveQuality';
 import FrameDriver from './perf/FrameDriver';
-import { effectiveDpr } from '../../store/slices/settingSlice';
+import { effectiveDpr, isRendering, renderSetting, MAX_DPR } from '../../store/slices/settingSlice';
 import CameraMemory from './controls/CameraMemory';
 import SceneEnvironment from '../light/SceneEnvironment';
 import PostEffects from './PostEffects';
@@ -57,9 +57,9 @@ export default function Scene({xrStore}) {
     const isPerfVisible = useStore((state) => state.perfOpen);
     const isWireframe = useStore((state) => state.wireframe);
     // pixel ratio: forced by the user or chosen by the auto resolution (settingSlice.js, AdaptiveQuality.jsx)
-    const dpr = useStore((state) => effectiveDpr(state.settings, state.autoDpr));
+    const dpr = useStore((state) => (isRendering(state) ? MAX_DPR : effectiveDpr(state.settings, state.autoDpr)));
     // post-processing runs when at least one of its effects is on (PostEffects.jsx)
-    const hasPostEffects = useStore((state) => state.settings.ssgi || state.settings.ssr);
+    const hasPostEffects = useStore((state) => renderSetting(state, 'ssgi') || renderSetting(state, 'ssr'));
     const deselectObject = useStore((state) => state.deselectObject);
     // builder mode, 2D view: the plan is drawn over the canvas (store/slices/workspaceSlice.js)
     const isPlanView = useStore((state) => state.workspace === 'builder' && state.builderView === '2d');

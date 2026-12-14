@@ -18,6 +18,7 @@ import { isStillClick, recordPress } from './builderClick';
 import { faceOutline, mergeFaces, spherecastFaces, surfaceIdAt } from './roomGeometry';
 import { polygonGeometry, roomFaces } from './roomLayout';
 import { useStore } from '../../../../store/appStore';
+import { renderSetting } from '../../../../store/slices/settingSlice';
 import { PLAIN_ID } from '../../../../materials/library';
 import { activeLevel, beamsFaceId, ceilingSidesFaceId, dormerWallsFaceId } from '../../../../plan/planModel';
 
@@ -171,7 +172,7 @@ export default function Room() {
     // the room appearing flat and its AO a few seconds later (6 s on a Quest 2). The bake runs in the background
     // workers; on screen it only costs CPU after a plan change.
     const isWebGPU = useThree((state) => state.gl.isWebGPURenderer === true);
-    const wantsAo = useStore((state) => isXR || !(state.settings.ssgi && isWebGPU));
+    const wantsAo = useStore((state) => isXR || !(renderSetting(state, 'ssgi') && isWebGPU));
     const atlas = useMemo(() => aoAtlas(plainFaces.map((face) => face.geometry)), [plainFaces]);
     const allFaces = useMemo(() => plainFaces.map((face, i) => ({ ...face, geometry: atlas.geometries[i] })), [plainFaces, atlas]);
     useEffect(() => () => atlas.geometries.forEach((geometry) => geometry.dispose()), [atlas]);
